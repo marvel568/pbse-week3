@@ -4,11 +4,14 @@ const required = [
   "DB_NAME",
   "DB_USER",
   "DB_PASSWORD",
+  "OIDC_ISSUER",  // Task 4
+  "OIDC_JWKS_URI",
+  "OIDC_AUDIENCE"
 ];
 
 for (const name of required) {
   if (!process.env[name]) {
-    console.error(`Missing required environment variable: ${name}`);
+    console.error(`Config, Missing required environment variable: ${name}`);
     process.exit(1);
   }
 }
@@ -21,5 +24,11 @@ module.exports = {
     database: process.env.DB_NAME,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
+  },
+
+  oidc: { // Task 4
+    issuer: process.env.OIDC_ISSUER,
+    jwksUri: process.env.OIDC_JWKS_URI,
+    audience: process.env.OIDC_AUDIENCE,
   },
 };

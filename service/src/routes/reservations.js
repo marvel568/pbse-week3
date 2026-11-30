@@ -20,11 +20,12 @@ const {
 } = require("../store/idempotency");
 const { toReservation } = require("../representations/reservations");
 const { sendProblem } = require("../problem");
+const { requireScope } = require("../auth/require-scope");  // For permissions check
 
 function createReservationRouter(db) {
   const router = express.Router();
 
-  router.get("/", async (_req, res, next) => {
+  router.get("/", requireScope("reservations:read"), async (_req, res, next) => {
     try {
       // Read every persisted reservation before converting database rows to API objects.
       const reservations = await listReservations(db);
@@ -36,7 +37,7 @@ function createReservationRouter(db) {
     }
   });
 
-  router.get("/:reservationId", async (req, res, next) => {
+  router.get("/:reservationId", requireScope("reservations:read"), async (req, res, next) => {
     if (!validateReservationId(req.params.reservationId)) {
       return sendProblem(res, {
         status: 400,
@@ -66,7 +67,7 @@ function createReservationRouter(db) {
     }
   });
 
-  router.post("/", async (req, res, next) => {
+  router.post("/", requireScope("reservations:write"), async (req, res, next) => {
     const keyError = validateIdempotencyKey(req.get("Idempotency-Key"));
     if (keyError) {
       return sendProblem(res, {

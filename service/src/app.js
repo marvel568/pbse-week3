@@ -7,8 +7,10 @@ const fs = require("fs");
 const { createRoomRouter } = require("./routes/rooms");
 const { createReservationRouter } = require("./routes/reservations");
 const { sendProblem } = require("./problem");
-const { createAuthRouter, requireAuth } = require("./auth");
+const { authenticate } = require("./auth/authenticate");  // Import the new Auth0 authentication middleware
+const { createAuthRouter } = require("./auth");   // Change later due to conflicts with old auth
 
+// Change later due to conflicting responsiblity with config.js
 function requiredConfig() {
   const required = [
     "DB_HOST", "DB_PORT", "DB_NAME", "DB_USER"
@@ -24,11 +26,8 @@ function requiredConfig() {
 
 function createApp(db) {
   const app = express();
+
   app.use(express.json());
-  app.use("/auth", createAuthRouter());
-  app.use("/v1/rooms", requireAuth, createRoomRouter(db));
-  app.use("/v1/reservations", requireAuth, createReservationRouter(db));
-  app.use(express.static(path.join(__dirname, '../public')));
 
   // healthpoint
   app.get("/health", (_req, res) => {
@@ -36,6 +35,23 @@ function createApp(db) {
       status: "ok"
     });
   });
+
+  app.use("/auth", createAuthRouter()); // Keep the existing authentication routes for now
+  app.use(authenticate);  // Identify the requester before processing API routes
+
+  // Register the API routes
+  app.use("/v1/rooms", createRoomRouter(db));
+  app.use("/v1/reservations", createReservationRouter(db));
+
+  // Serve public files
+  app.use(express.static(path.join(__dirname, '../public')));
+
+  // Check later about conflics with old auth
+  // app.use(express.json());
+  // app.use("/auth", createAuthRouter());
+  // app.use("/v1/rooms", requireAuth, createRoomRouter(db));
+  // app.use("/v1/reservations", requireAuth, createReservationRouter(db));
+  // app.use(express.static(path.join(__dirname, '../public')));
 
   app.use((err, req, res, next) => {
     console.error(err);

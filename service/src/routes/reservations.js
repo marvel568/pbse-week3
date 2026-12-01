@@ -7,6 +7,7 @@ const {
   semanticErrors
 } = require("../schemas/reservations");
 const { findRoom } = require("../store/rooms");
+const { findStudentByAuth0Subject } = require("../store/students");
 const {
   findReservationConflict,
   createReservation,
@@ -104,20 +105,35 @@ function createReservationRouter(db) {
     }
 
     const idempotencyKey = req.get("Idempotency-Key");
-    const requestHash = crypto
-      .createHash("sha256")
-      .update(JSON.stringify({
-        roomId: req.body.roomId,
-        studentId: req.body.studentId,
-        startTime: req.body.startTime,
-        endTime: req.body.endTime
-      }))
-      .digest("hex");
 
     let connection;
     let transactionStarted = false;
 
     try {
+      const student = await findStudentByAuth0Subject(
+        db,
+        req.principal.subject
+      );
+      if (!student) {
+        return sendProblem(res, {
+          status: 403,
+          type: "https://api.example.com/problems/student-not-registered",
+          title: "Student account not registered",
+          detail: "Your authenticated account is not associated with a registered student.",
+          instance: req.originalUrl
+        });
+      }
+
+      const requestHash = crypto
+        .createHash("sha256")
+        .update(JSON.stringify({
+          roomId: req.body.roomId,
+          studentId: student.studentId, //studentId: req.body.studentId,
+          startTime: req.body.startTime,
+          endTime: req.body.endTime
+        }))
+        .digest("hex");
+
       connection = await db.getConnection();
       await connection.beginTransaction();
       transactionStarted = true;
@@ -197,7 +213,7 @@ function createReservationRouter(db) {
       const reservation = {
         id: `res_${crypto.randomBytes(4).toString("hex")}`,
         roomId: req.body.roomId,
-        studentId: req.body.studentId,
+        studentId: student.studentId, //studentId: req.body.studentId,
         status: "confirmed",
         startTime: req.body.startTime,
         endTime: req.body.endTime

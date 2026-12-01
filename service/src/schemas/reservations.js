@@ -37,9 +37,10 @@ function structuralErrors(body) {
     errors.push("roomId is required and must match the room identifier format");
   }
 
-  if (typeof body.studentId !== "string" || body.studentId.trim().length === 0) {
-    errors.push("studentId is required and must be a non-empty string");
-  }
+  // Remove later since studenId is now obtained by the logged-in account
+  // if (typeof body.studentId !== "string" || body.studentId.trim().length === 0) {
+  //   errors.push("studentId is required and must be a non-empty string");
+  // }
 
   if (!isRfc3339DateTime(body.startTime)) {
     errors.push("startTime is required and must be an RFC 3339 date-time");

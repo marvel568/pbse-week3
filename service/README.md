@@ -39,6 +39,16 @@ actually see is decided by the object check (Step 8), not by the scope alone.
 | `POST /v1/reservations` | `reservations:write` |
 | `GET /health` | none (public) |
 
+## Step 8a Ownership Documentation
+| Operation | Object named | Ownership rule |
+|---|---|---|
+| `GET /v1/rooms` | collection | No ownership restriction. Authenticated students and administrators with rooms:read can view rooms. |
+| `GET /v1/rooms/{roomId}` | room | No ownership restriction. Authenticated students and administrators with rooms:read can view any room. |
+| `PUT /v1/rooms/{roomId}/status` | room | Only administrators with rooms:manage can update room availability. |
+| `GET /v1/reservations` | collection | Students can view only reservations associated with their own student ID. Administrators can view all reservations. The collection query must enforce this restriction in SQL. |
+| `GET /v1/reservations/{reservationId}` | reservation | The reservation's student owner or an administrator with reservations:read can view it. Other students receive the same 404 response as for a nonexistent reservation. |
+| `POST /v1/reservations` | reservation | Students with reservations:write can create reservations only under their own registered student ID. The student ID is resolved from the authenticated Auth0 subject, not supplied by the client. |
+
 ## Failure catalogue (A.6.2)
 
 Every row below is produced by `sendProblem()` in `src/problem.js`, and every

@@ -10,7 +10,9 @@ const required = [
 ];
 
 for (const name of required) {
-  if (!process.env[name]) {
+  const value = process.env[name];
+
+  if (value === undefined || (name !== "DB_PASSWORD" && !value.trim())) {
     console.error(`Config, Missing required environment variable: ${name}`);
     process.exit(1);
   }

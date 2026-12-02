@@ -9,11 +9,12 @@ const {
 const { listRooms, findRoom, updateRoomStatus } = require("../store/rooms");
 const { toRoom } = require("../representations/rooms");
 const { sendProblem } = require("../problem");
+const { requireScope } = require("../auth/require-scope");  // For permissions check
 
 function createRoomRouter(db) {
   const router = express.Router();
 
-  router.get("/", async (req, res, next) => {
+  router.get("/", requireScope("rooms:read"), async (req, res, next) => {
     const errors = validateRoomQuery(req.query);
     if (errors.length) {
             return sendProblem(res, {
@@ -45,7 +46,7 @@ function createRoomRouter(db) {
     }
   });
 
-  router.put("/:roomId/status", async (req, res, next) => {
+  router.put("/:roomId/status", requireScope("rooms:manage"), async (req, res, next) => {
     // Validate the room identifier before opening a database transaction.
     if (!validateRoomId(req.params.roomId)) {
       return sendProblem(res, {
@@ -106,7 +107,7 @@ function createRoomRouter(db) {
     }
   });
 
-   router.get("/:roomId", async (req, res, next) => {
+   router.get("/:roomId", requireScope("rooms:read"), async (req, res, next) => {
     if (!validateRoomId(req.params.roomId)) {
       return sendProblem(res, {
         status: 400,

@@ -10,11 +10,17 @@ VALUES
 (
     'res_8Fk2p',
     'room_7Kq',
-    's1234567',
+    'S0001',
     'confirmed',
     '2026-09-10 03:00:00',
     '2026-09-10 05:00:00',
     '2026-09-09 14:30:00'
 );
+
+-- Synthetic Auth0 subjects used for local testing and CI.
+INSERT INTO students (student_id, auth0_subject)
+VALUES
+('S0001', 'test|student-a'),
+('S0002', 'test|student-b');
 
 -- UTC format for time and dates assumed

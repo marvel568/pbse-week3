@@ -7,6 +7,7 @@ const {
   semanticErrors
 } = require("../schemas/reservations");
 const { findRoom } = require("../store/rooms");
+const { findStudentByAuth0Subject } = require("../store/student");
 const {
   findReservationConflict,
   createReservation,
@@ -20,23 +21,94 @@ const {
 } = require("../store/idempotency");
 const { toReservation } = require("../representations/reservations");
 const { sendProblem } = require("../problem");
+const { requireScope } = require("../auth/require-scope");  // For permissions check
+const {
+  mayReadReservation,
+  isAdmin
+} = require("../auth/ownership");  // For Ownership Check
 
 function createReservationRouter(db) {
   const router = express.Router();
 
-  router.get("/", async (_req, res, next) => {
+  router.get("/", requireScope("reservations:read"), async (req, res, next) => {
     try {
-      // Read every persisted reservation before converting database rows to API objects.
-      const reservations = await listReservations(db);
-      // Return only the documented Reservation representation for each stored row.
-      return res.status(200).json(reservations.map(toReservation));
+      const admin = isAdmin(req.principal); // Determine whether the authenticated requester is an administrator
+
+      // Read pagination parameters from the query string
+      const limit = req.query.limit === undefined
+        ? 20
+        : Number(req.query.limit);
+
+      const cursor = req.query.cursor;
+
+      // Validate the requested page size
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+        return sendProblem(res, {
+          status: 400,
+          type: "https://api.example.com/problems/malformed-request",
+          title: "The request could not be parsed",
+          detail: "limit must be an integer between 1 and 100.",
+          instance: req.originalUrl
+        });
+      }
+
+      // Administrators can retrieve all reservations without a student lookup
+      // Students must be mapped to their internal student ID
+      let studentId = null;
+
+      if (!admin) {
+        const student = await findStudentByAuth0Subject(
+          db,
+          req.principal.subject
+        );
+
+        // Prevent unregistered accounts from accessing the reservation collection
+        if (!student) {
+          return sendProblem(res, {
+            status: 403,
+            type: "https://api.example.com/problems/student-not-registered",
+            title: "Student account not registered",
+            detail: "Your authenticated account is not associated with a registered student.",
+            instance: req.originalUrl
+          });
+        }
+
+        studentId = student.studentId;
+      }
+
+      // Retrieve only the reservations permitted by the ownership rules
+      const result = await listReservations(db, {
+        isAdmin: admin,
+        studentId,
+        limit,
+        cursor
+      });
+
+      // Convert database rows into the documented Reservation representation
+      return res.status(200).json({
+        items: result.items.map(toReservation),
+        ...(result.nextCursor
+          ? { nextCursor: result.nextCursor }
+          : {})
+      });
+
     } catch (err) {
-      // Delegate unexpected database failures to the global error handler.
       return next(err);
     }
+
+    // try {
+    //   // Read every persisted reservation before converting database rows to API objects.
+    //   const reservations = await listReservations(db);
+    //   // Return only the documented Reservation representation for each stored row.
+    //   return res.status(200).json(reservations.map(toReservation));
+    // } catch (err) {
+    //   // Delegate unexpected database failures to the global error handler.
+    //   return next(err);
+    // }
+
   });
 
-  router.get("/:reservationId", async (req, res, next) => {
+  router.get("/:reservationId", requireScope("reservations:read"), async (req, res, next) => {
     if (!validateReservationId(req.params.reservationId)) {
       return sendProblem(res, {
         status: 400,
@@ -48,25 +120,47 @@ function createReservationRouter(db) {
     }
 
     try {
+      // 1. Load the requested reservation
       const reservation = await findReservation(db, req.params.reservationId);
 
+      // 2. Return 404 if the reservation does not exist
       if (!reservation) {
         return sendProblem(res, {
           status: 404,
           type: "https://api.example.com/problems/not-found",
           title: "Resource not found",
-          detail: "The requested reservation identifier does not exist.",
-          instance: req.originalUrl
+          detail: "The requested reservation was not found."
+          //instance: req.originalUrl
         });
       }
 
+      // 3. Check whether the requester owns it or is an administrator
+      const allowed = await mayReadReservation(
+        db,
+        req.principal,
+        reservation
+      );
+
+      // 4. Return the same 404 if the requester does not own it
+      if (!allowed) {
+        return sendProblem(res, {
+          status: 404,
+          type: "https://api.example.com/problems/not-found",
+          title: "Resource not found",
+          detail: "The requested reservation was not found."
+          //instance: req.originalUrl
+        });
+      }
+
+      // 5. Return the reservation if access is permitted
       return res.status(200).json(toReservation(reservation));
+
     } catch (err) {
       return next(err);
     }
   });
 
-  router.post("/", async (req, res, next) => {
+  router.post("/", requireScope("reservations:write"), async (req, res, next) => {
     const keyError = validateIdempotencyKey(req.get("Idempotency-Key"));
     if (keyError) {
       return sendProblem(res, {
@@ -103,20 +197,35 @@ function createReservationRouter(db) {
     }
 
     const idempotencyKey = req.get("Idempotency-Key");
-    const requestHash = crypto
-      .createHash("sha256")
-      .update(JSON.stringify({
-        roomId: req.body.roomId,
-        studentId: req.body.studentId,
-        startTime: req.body.startTime,
-        endTime: req.body.endTime
-      }))
-      .digest("hex");
 
     let connection;
     let transactionStarted = false;
 
     try {
+      const student = await findStudentByAuth0Subject(
+        db,
+        req.principal.subject
+      );
+      if (!student) {
+        return sendProblem(res, {
+          status: 403,
+          type: "https://api.example.com/problems/student-not-registered",
+          title: "Student account not registered",
+          detail: "Your authenticated account is not associated with a registered student.",
+          instance: req.originalUrl
+        });
+      }
+
+      const requestHash = crypto
+        .createHash("sha256")
+        .update(JSON.stringify({
+          roomId: req.body.roomId,
+          studentId: student.studentId, //studentId: req.body.studentId,
+          startTime: req.body.startTime,
+          endTime: req.body.endTime
+        }))
+        .digest("hex");
+
       connection = await db.getConnection();
       await connection.beginTransaction();
       transactionStarted = true;
@@ -196,7 +305,7 @@ function createReservationRouter(db) {
       const reservation = {
         id: `res_${crypto.randomBytes(4).toString("hex")}`,
         roomId: req.body.roomId,
-        studentId: req.body.studentId,
+        studentId: student.studentId, //studentId: req.body.studentId,
         status: "confirmed",
         startTime: req.body.startTime,
         endTime: req.body.endTime

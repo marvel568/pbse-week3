@@ -16,6 +16,39 @@ Example endpoint: https://pbse-week3-vercel.vercel.app/v1/rooms
 | `GET /v1/reservations` | service | — |
 | `PUT /v1/rooms/{roomId}/status` | service | Updates room status and deletes reservations when unavailable. |
 
+## Scopes 
+
+| Scope | Permits | Student | Admin |
+|---|---|---|---|
+| `rooms:read` | Browse rooms and their status | yes | yes |
+| `rooms:manage` | Change a room's operational status | — | yes |
+| `reservations:read` | Read reservations visible to the caller | yes | yes |
+| `reservations:write` | Create a reservation for yourself | yes | — |
+| `reservations:manage` | Oversee every student's reservations | — | yes |
+
+"yes" means that actor may request the scope. Which reservations a caller may
+actually see is decided by the object check (Step 8), not by the scope alone.
+
+| Operation | Required scope |
+|---|---|
+| `GET /v1/rooms` | `rooms:read` |
+| `GET /v1/rooms/{roomId}` | `rooms:read` |
+| `PUT /v1/rooms/{roomId}/status` | `rooms:manage` |
+| `GET /v1/reservations` | `reservations:read` |
+| `GET /v1/reservations/{reservationId}` | `reservations:read` |
+| `POST /v1/reservations` | `reservations:write` |
+| `GET /health` | none (public) |
+
+## Step 8a Ownership Documentation
+| Operation | Object named | Ownership rule |
+|---|---|---|
+| `GET /v1/rooms` | collection | No ownership restriction. Authenticated students and administrators with rooms:read can view rooms. |
+| `GET /v1/rooms/{roomId}` | room | No ownership restriction. Authenticated students and administrators with rooms:read can view any room. |
+| `PUT /v1/rooms/{roomId}/status` | room | Only administrators with rooms:manage can update room availability. |
+| `GET /v1/reservations` | collection | Students can view only reservations associated with their own student ID. Administrators can view all reservations. The collection query must enforce this restriction in SQL. |
+| `GET /v1/reservations/{reservationId}` | reservation | The reservation's student owner or an administrator with reservations:read can view it. Other students receive the same 404 response as for a nonexistent reservation. |
+| `POST /v1/reservations` | reservation | Students with reservations:write can create reservations only under their own registered student ID. The student ID is resolved from the authenticated Auth0 subject, not supplied by the client. |
+
 ## Failure catalogue (A.6.2)
 
 Every row below is produced by `sendProblem()` in `src/problem.js`, and every
@@ -53,8 +86,11 @@ npm start
 
 The GitHub Actions workflow in `../.github/workflows/contract-tests.yml` runs
 on every push and pull request. It starts MySQL, applies the committed schema
-and seed data, starts the service, waits for `/health`, and runs the contract
-test runner.
+and seed data, and runs the contract and authorization test suites.
+
+The contract tests verify API behaviour and idempotency. The authorization
+tests use locally generated JWTs and a local JWKS server, so CI does not
+depend on Auth0 or external token services.
 
 ## Restart-persistence check (A.7.1)
 

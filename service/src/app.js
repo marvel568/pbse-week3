@@ -7,12 +7,14 @@ const fs = require("fs");
 const { createRoomRouter } = require("./routes/rooms");
 const { createReservationRouter } = require("./routes/reservations");
 const { sendProblem } = require("./problem");
-const { createAuthRouter, requireAuth } = require("./auth");
+const { authenticate } = require("./auth/authenticate");  // Import the new Auth0 authentication middleware
+const { requestId, logError } = require("./logger");
 
+// Change later due to conflicting responsiblity with config.js
 function requiredConfig() {
   const required = [
-    "DB_HOST", "DB_PORT", "DB_NAME", "DB_USER",
-    "AUTH_SECRET", "ADMIN_EMAIL", "ADMIN_PASSWORD", "USER_EMAIL", "USER_PASSWORD"
+    "DB_HOST", "DB_PORT", "DB_NAME", "DB_USER"
+    // "AUTH_SECRET", "ADMIN_EMAIL", "ADMIN_PASSWORD", "USER_EMAIL", "USER_PASSWORD"
   ];
 
   for (const name of required) {
@@ -24,11 +26,9 @@ function requiredConfig() {
 
 function createApp(db) {
   const app = express();
+
+  app.use(requestId); // Assign a correlation ID to every incoming request
   app.use(express.json());
-  app.use("/auth", createAuthRouter());
-  app.use("/v1/rooms", requireAuth, createRoomRouter(db));
-  app.use("/v1/reservations", requireAuth, createReservationRouter(db));
-  app.use(express.static(path.join(__dirname, '../public')));
 
   // healthpoint
   app.get("/health", (_req, res) => {
@@ -37,14 +37,28 @@ function createApp(db) {
     });
   });
 
-  app.use((err, req, res, next) => {
-    console.error(err);
+  app.use(authenticate);  // Identify the requester before processing API routes
 
+  // Register the API routes
+  app.use("/v1/rooms", createRoomRouter(db));
+  app.use("/v1/reservations", createReservationRouter(db));
+
+  // Serve public files
+  app.use(express.static(path.join(__dirname, '../public')));
+
+  app.use((err, req, res, next) => {
     if (res.headersSent) {
       return next(err);
     }
 
-    if (err.type === "entity.parse.failed" || err.status === 400) {
+    const status =
+      err.type === "entity.parse.failed" || err.status === 400
+        ? 400
+        : 500;
+
+    logError(req, res, status);  // Log only safe request information
+
+    if (status === 400) {
       return sendProblem(res, {
         status: 400,
         type: "https://api.example.com/problems/malformed-request",
@@ -54,7 +68,7 @@ function createApp(db) {
       });
     }
 
-    sendProblem(res, {
+    return sendProblem(res, {
       status: 500,
       type: "https://api.example.com/problems/internal-error",
       title: "Internal server error",
@@ -74,6 +88,7 @@ const db = mysql.createPool({
   database: process.env.DB_NAME,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
+  timezone: "Z",  // Interpret and return MySQL dates as UTC
   waitForConnections: true,
   connectionLimit: 10,
   ssl: process.env.DB_SSL_CA
@@ -99,3 +114,4 @@ module.exports = app;
 // Keeps the existing helper exports available for any tests.
 module.exports.createApp = createApp;
 module.exports.requiredConfig = requiredConfig;
+module.exports.db = db;

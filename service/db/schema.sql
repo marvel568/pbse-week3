@@ -38,3 +38,9 @@ CREATE TABLE idempotency_keys (
     location VARCHAR(255) NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE students (
+    student_id VARCHAR(50) PRIMARY KEY,
+    auth0_subject VARCHAR(255) NOT NULL UNIQUE,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

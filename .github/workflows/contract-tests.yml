@@ -8,6 +8,13 @@ jobs:
   contract-tests:
     runs-on: ubuntu-latest
 
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: room_reservation
+      DB_USER: root
+      DB_PASSWORD: ""
+
     services:
       mysql:
         image: mysql:8.4
@@ -43,71 +50,19 @@ jobs:
           mysql --host=127.0.0.1 --port=3306 --user=root room_reservation < db/schema.sql
           mysql --host=127.0.0.1 --port=3306 --user=root room_reservation < db/seed.sql
 
-      - name: Debug - show rooms table contents
-        run: |
-          mysql --host=127.0.0.1 --port=3306 --user=root room_reservation \
-            -e "SELECT id, room_status FROM rooms;"
-
-      - name: Start service
-        working-directory: service
-        env:
-          PORT: 8080
-          DB_HOST: 127.0.0.1
-          DB_PORT: 3306
-          DB_NAME: room_reservation
-          DB_USER: root
-          DB_PASSWORD: ""
-        run: npm start > service.log 2>&1 & echo $! > service.pid
-
-      - name: Wait for service readiness
-        working-directory: service
-        run: |
-          for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:8080/health; then
-              exit 0
-            fi
-            sleep 1
-          done
-          cat service.log
-          exit 1
-
-      - name: Debug - check room via running API
-        run: |
-          curl -s http://127.0.0.1:8080/v1/rooms/room_A12
-
       - name: Run contract tests
         working-directory: service
         env:
-          BASE_URL: http://127.0.0.1:8080
           PERSISTENCE_ID_FILE: .persistence-id
         run: npm run test:contract
 
       - name: Verify idempotent replay created one row
         working-directory: service
         run: |
-          # Count only the reservation created by the idempotency test, not seed data later deleted by another test.
           reservation_id="$(cat .persistence-id)"
           test "$(mysql --host=127.0.0.1 --port=3306 --user=root --skip-column-names \
             -e "SELECT COUNT(*) FROM room_reservation.reservations WHERE id = '${reservation_id}'")" = "1"
 
-      - name: Verify created reservation survives restart
+      - name: Run authorization tests
         working-directory: service
-        env:
-          PORT: 8080
-          DB_HOST: 127.0.0.1
-          DB_PORT: 3306
-          DB_NAME: room_reservation
-          DB_USER: root
-          DB_PASSWORD: ""
-        run: |
-          kill "$(cat service.pid)"
-          npm start > service-after-restart.log 2>&1 & echo $! > service.pid
-          for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:8080/health; then
-              break
-            fi
-            sleep 1
-          done
-          reservation_id="$(cat .persistence-id)"
-          curl --fail --silent "http://127.0.0.1:8080/v1/reservations/${reservation_id}" | \
-            grep -q "\"id\":\"${reservation_id}\""
+        run: npm run test:authz

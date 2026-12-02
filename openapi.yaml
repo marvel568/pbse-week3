@@ -217,15 +217,41 @@ paths:
             - reservations:read
       summary: List room reservations
       tags: [Reservations]
-      description: Returns every existing room reservation visible to authenticated caller.
+      description: |
+        Returns a paginated list of reservations visible to the authenticated caller.
+        Students see only their own reservations; administrators can see all reservations.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of reservations to return.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          required: false
+          description: Opaque cursor from a previous page's nextCursor.
+          schema:
+            type: string
       responses:
         '200':
-          description: All room reservations.
+          description: A page of reservations visible to the caller.
           content:
             application/json:
               schema:
-                type: array
-                items: { $ref: '#/components/schemas/Reservation' }
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Reservation'
+                  nextCursor:
+                    type: string
+                    description: Absent on the last page.
     post:
       operationId: createReservation
       security:

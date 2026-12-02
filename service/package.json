@@ -5,7 +5,8 @@
   "main": "src/app.js",
   "scripts": {
     "start": "node src/app.js",
-    "test:contract": "node tests/contract/run.js"
+    "test:contract": "node tests/contract/run.js",
+    "test:authz": "node tests/authz/run.mjs"
   },
   "dependencies": {
     "dotenv": "^16.4.5",

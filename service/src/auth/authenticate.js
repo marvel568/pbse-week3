@@ -6,12 +6,13 @@ const { unauthorized } = require("../problem");     // Import the helper that se
 
 // Authentication middleware, Its job is to identify the requester, not check their permissions
 async function authenticate(req, res, next) {
-    const header = req.headers.authorization ?? ""; // Read the Authorization header, If it doesn't exist, use an empty string
 
     // Check whether the request contains a Bearer token
+    const header = req.headers.authorization || "";
+
     if (!header.startsWith("Bearer ")) {
         req.principal = null;   // No token means the requester is anonymous
-        return next();  // Continue to the next middleware or route
+        return unauthorized(res, "missing_token");
     }
 
     try {

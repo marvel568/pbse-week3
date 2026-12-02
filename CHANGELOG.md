@@ -2,6 +2,17 @@
 
 All notable changes to `openapi.yaml` are recorded here
 
+## [0.7.0] - 2026-12-02
+
+### Added
+- Added the optional limit query parameter to GET /v1/reservations, allowing clients to specify a page size between 1 and 100 (default: 20).
+- Added the optional cursor query parameter to support cursor-based pagination.
+- Added the paginated response structure containing items and nextCursor.
+
+### Changed
+- Changed GET /v1/reservations from returning a plain array of reservations to returning a paginated object.
+- Documented consistent cursor ordering using created_at and id to ensure reliable pagination.
+
 ## [0.6.0] - 2026-11-28
 
 ### Added

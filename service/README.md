@@ -86,8 +86,11 @@ npm start
 
 The GitHub Actions workflow in `../.github/workflows/contract-tests.yml` runs
 on every push and pull request. It starts MySQL, applies the committed schema
-and seed data, starts the service, waits for `/health`, and runs the contract
-test runner.
+and seed data, and runs the contract and authorization test suites.
+
+The contract tests verify API behaviour and idempotency. The authorization
+tests use locally generated JWTs and a local JWKS server, so CI does not
+depend on Auth0 or external token services.
 
 ## Restart-persistence check (A.7.1)
 

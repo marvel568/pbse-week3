@@ -31,10 +31,9 @@ short-lived JWTs locally using a dedicated test signing key and will configure
 the service with the matching local JWKS fixture. The test key is separate from
 the Auth0 production signing keys and is never used by the deployed service.
 
-This keeps CI deterministic and independent of Auth0 availability, network
-access, rate limits, test users, or refresh-token state. The test tokens will
-contain the same claims that the service expects from Auth0: a subject (`sub`),
-an audience (`aud`), an issuer (`iss`), an expiry (`exp`), and a role claim.
+The test tokens contain the claims expected by the service: a subject (sub), an audience (aud), an issuer (iss), an expiry (exp), and authorization scopes or permissions.
+
+The service extracts scopes from the scope and permissions claims. These claims are used to determine which operations the authenticated principal may perform.
 
 ### Domain actors and authorization rules
 
@@ -43,10 +42,21 @@ an audience (`aud`), an issuer (`iss`), an expiry (`exp`), and a role claim.
 | Student | May call `GET /health` and read room information through `GET /v1/rooms` and `GET /v1/rooms/{roomId}`. May create reservations and read reservations. |
 | Administrator | May read every reservation through `GET /v1/reservations`, read any individual reservation, and update room status through `PUT /v1/rooms/{roomId}/status`. |
 
-The service will derive the acting identity and role from a verified access
-token. It will not trust a client-supplied role header or a `studentId` supplied
+The service will derive the acting identity and authorization scopes from a verified access token.
+It will not trust a client-supplied role header or a `studentId` supplied
 only in the request body. When creating a reservation, the authenticated
 student identity will be used to enforce ownership.
+
+The following scopes are used by the service:
+
+| Actor | Scopes |
+|---|---|
+| Student | `reservations:read`, `reservations:write`, `rooms:read` |
+| Administrator | `reservations:read`, `reservations:write`, `reservations:manage`, `rooms:read`, `rooms:manage` |
+
+The `reservations:manage` scope grants administrator-level reservation visibility. The `rooms:manage` scope is required to update room status.
+
+Reservation ownership is enforced separately by mapping the authenticated Auth0 subject to a student ID in the database.
 
 ### Client classification
 
@@ -102,20 +112,112 @@ a token that has passed signature, issuer, audience, and expiry validation.
 ## Consequences
 
 The service will need authentication configuration for the expected issuer,
-audience, JWKS location, and role-claim name. Production configuration will be
-provided as environment variables; secrets and private keys will not be
-committed to the repository.
+audience, JWKS location, and authorization claim format. Production
+configuration will be provided as environment variables; secrets and private
+keys will not be committed to the repository.
 
 Protected endpoints will return `401 Unauthorized` when a token is missing,
 expired, malformed, or cannot be verified. They will return `403 Forbidden`
-when a verified caller lacks the required role or scope. A reservation that 
+when a verified caller lacks the required scope. A reservation that 
 does not exist and a reservation that belongs to another student are both 
 answered with an identical `404 Not Found`, so identifiers cannot be enumerated. 
 These failures will be documented in OpenAPI as Problem Details responses 
 and tested in CI.
 
-The current unauthenticated implementation remains temporarily available while
-the authentication middleware and tests are introduced. Once enforcement is
-added, the student and administrator permissions in this record become the
-source of truth for route-level access checks.
+Authentication middleware is enforced on the protected API routes. The service verifies access-token signatures, issuer, audience, expiry, and permitted signing algorithm before constructing an authenticated principal.
+Route-level scope checks and reservation ownership checks enforce access control. Missing or invalid tokens return 401 Unauthorized; insufficient permissions return 403 Forbidden. Requests for reservations belonging to another student return 404 Not Found, preventing unauthorized users from discovering reservation identifiers.
+These behaviours are covered by automated contract and authorization tests.
 
+### Step 10 — Refresh Token Rotation and Reuse Detection
+
+**Authorization Server:** Auth0
+
+**Configuration:**
+- Allow Refresh Token Rotation: Enabled
+- Maximum Refresh Token Lifetime: 2592000 seconds (30 days)
+- Rotation Overlap Period: 0 seconds
+- Refresh Token grant: Enabled
+- Allow Offline Access: Enabled
+
+**10(a) — Token storage**
+
+The browser frontend is outside the scope of this assignment and will be implemented in a subsequent session. Therefore, token storage has not yet been implemented.
+
+The intended storage approach is:
+- Access tokens will be kept in browser memory.
+- Refresh tokens will be stored in an `HttpOnly`, `Secure`, `SameSite` cookie.
+- Tokens will not be stored in `localStorage`.
+
+Implementing the refresh-token cookie securely will require server-side handling because browser JavaScript cannot create an HttpOnly cookie.
+
+**10(b) — Refresh Token Rotation Test**
+
+The test was performed against Auth0 using the Authorization Code Flow with PKCE and the `/oauth/token` endpoint.
+
+1. **Exchange RT1 for RT2**
+   - RT2 received: `true`
+   - RT1 and RT2 are different: `true`
+   - Result: PASS
+
+2. **Reuse RT1**
+   - Auth0 rejected RT1: `true`
+   - Auth0 response: `invalid_grant`
+   - Result: PASS
+
+3. **Attempt to use RT2 after RT1 reuse**
+   - Auth0 rejected RT2: `true`
+   - Auth0 response: `invalid_grant`
+   - Result: PASS
+
+**Conclusion:**
+
+Auth0 successfully rotated the refresh token when RT1 was exchanged for RT2. When the previously used RT1 was presented again, Auth0 rejected it and revoked the associated refresh-token family. The subsequent attempt to use RT2 was also rejected, demonstrating refresh-token reuse detection.
+
+### Step 11 — Negative Authorization Tests
+
+**11(a) — Local test keys and JWKS**
+
+A dedicated RSA key pair is generated for automated tests. A local JWKS HTTP server exposes the corresponding public key, allowing the API to verify test JWTs without contacting Auth0.
+
+The test environment configures the API with the local test issuer, audience, and JWKS endpoint. Production Auth0 signing keys are not used by the test suite.
+
+**11(b) — Authorization test results**
+
+The following authorization tests were implemented:
+
+| Test | Expected result | Result |
+|---|---|---|
+| Student A reads their own reservation | 200 | PASS |
+| Student B reads Student A's reservation | 404 | PASS |
+| Student B lists reservations and attempts to see Student A's reservation | Reservation excluded | PASS |
+| Unregistered user reads Student A's reservation | 404 | PASS |
+| Student attempts to update room status | 403 | PASS |
+| Request without Authorization header | 401 | PASS |
+| Tampered JWT | 401 | PASS |
+
+The assignment's authorization scenarios were adapted to the RoomReservation
+domain. Courier and outlet-specific scenarios are not applicable because
+these actors and resources do not exist in this service. Their relevant
+authorization boundaries are represented by student reservation ownership
+and administrator-only room management.
+
+**11(c) — RED/GREEN verification**
+
+Authorization checks were temporarily disabled individually to verify that the corresponding tests detected the security failures.
+
+The tests produced the expected failures when the following protections were disabled:
+
+- Individual reservation ownership check.
+- Reservation collection ownership filter.
+- Administrator-only room-status permission check.
+- Global authentication middleware.
+
+After restoring the protections, the authorization suite passed all seven tests.
+Note: When the global authentication middleware was disabled, five tests
+failed because authenticated requests were rejected. The missing-token and
+tampered-token tests still passed because the route-level scope middleware
+also rejects requests without an authenticated principal.
+
+**Conclusion:**
+
+The authorization rules are enforced through automated tests. The tests demonstrate that users cannot access reservations belonging to other students or perform administrator-only operations without the required permissions.

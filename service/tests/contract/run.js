@@ -1,18 +1,38 @@
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
+const path = require("node:path");
 
-const BASE_URL = process.env.BASE_URL || "http://localhost:8080";
-const API = `${BASE_URL}/v1`;
+// Load the existing database configuration.
+require("dotenv").config({
+  path: path.resolve(__dirname, "../../.env")
+});
+
+let startJwksServer;
+let stopJwksServer;
+let tokenFor;
+let testConfig;
+
+let BASE_URL;
+let API;
+
+let studentToken;
+let adminToken;
 
 async function request(path, options = {}) {
   const url = path.startsWith("/v1/") ? path.replace(/^\/v1/, "") : path;
-  //const response = await fetch(`${API}${path}`, {
+
+  const {
+    authToken = studentToken,
+    ...fetchOptions
+  } = options;
+
   const response = await fetch(`${API}${url}`, {
-    ...options,
+    ...fetchOptions,
     headers: {
       Accept: "application/json, application/problem+json",
-      ...(options.headers || {})
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      ...(fetchOptions.headers || {})
     }
   });
 
@@ -185,9 +205,9 @@ async function testListReservations() {
   const result = await request("/reservations");
 
   assert.equal(result.response.status, 200);
-  assert.ok(Array.isArray(result.body));
+  assert.ok(Array.isArray(result.body.items));
 
-  for (const reservation of result.body) {
+  for (const reservation of result.body.items) {
     // Check that every returned item contains the public reservation fields.
     assert.equal(typeof reservation.id, "string");
     assert.equal(typeof reservation.roomId, "string");
@@ -280,7 +300,10 @@ async function testCreateReadAndIdempotency() {
 
   const reusedKey = await createReservation(
     key,
-    reservationBody({ studentId: "s7654322" })
+    reservationBody({
+      startTime: "2026-11-01T13:00:00+07:00",
+      endTime: "2026-11-01T15:00:00+07:00"
+    })
   );
   assertProblem(reusedKey, 409);
 
@@ -294,6 +317,7 @@ async function testCreateReadAndIdempotency() {
 async function testUpdateRoomStatusDeletesReservations() {
   // Restore the reusable test room before creating a reservation for this test.
   const restore = await request("/rooms/room_B77/status", {
+    authToken: adminToken,
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ status: "available" })
@@ -312,6 +336,7 @@ async function testUpdateRoomStatusDeletesReservations() {
 
   // Mark the reusable room unavailable through the status sub-resource.
   const update = await request("/rooms/room_B77/status", {
+    authToken: adminToken,
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ status: "maintenance" })
@@ -326,6 +351,7 @@ async function testUpdateRoomStatusDeletesReservations() {
 
   // Return the reusable room to its seed status for subsequent local runs.
   const cleanup = await request("/rooms/room_B77/status", {
+    authToken: adminToken,
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ status: "available" })
@@ -336,29 +362,106 @@ async function testUpdateRoomStatusDeletesReservations() {
 }
 
 async function main() {
-  console.log(`Running contract tests against ${BASE_URL}`);
+  const helper = await import("../helpers/tokens.mjs");
 
-  await testListRooms();
-  await testListRoomsWithLimit();
-  await testRoomCursorPagination();
-  await testInvalidLimit();
-  await testInvalidCursor();
-  await testRoomNotFound();
-  await testInvalidRoomId();
-  await testRoomStatusFilters();
-  await testListReservations();
-  await testMalformedJson();
-  await testReservationRequiresIdempotencyKey();
-  await testReservationValidation();
-  await testReservationConflicts();
-  await testUpdateRoomStatusDeletesReservations();
-  await testCreateReadAndIdempotency();
+  startJwksServer = helper.startJwksServer;
+  stopJwksServer = helper.stopJwksServer;
+  tokenFor = helper.tokenFor;
+  testConfig = helper.testConfig;
 
-  console.log("\nContract tests passed.");
+  // Configure the API to trust the local test JWTs.
+  process.env.OIDC_ISSUER = testConfig.issuer;
+  process.env.OIDC_JWKS_URI = testConfig.jwksUri;
+  process.env.OIDC_AUDIENCE = testConfig.audience;
+
+  let app;
+  let db;
+  let server;
+
+  try {
+    // Start the local JWKS server.
+    await startJwksServer();
+    console.log("Local JWKS server started.");
+
+    // Import the API only after configuring its environment.
+    const api = await import("../../src/app.js");
+    app = api.default ?? api;
+    db = app.db;
+
+    // Start the API on an available local port.
+    server = app.listen(0, "127.0.0.1");
+
+    await new Promise((resolve, reject) => {
+      server.once("listening", resolve);
+      server.once("error", reject);
+    });
+
+    const address = server.address();
+    BASE_URL = `http://127.0.0.1:${address.port}`;
+    API = `${BASE_URL}/v1`;
+
+    console.log(`Test API started at ${BASE_URL}`);
+
+    // Generate a Student A token.
+    studentToken = await tokenFor(
+      "test|student-a",
+      ["reservations:read", "reservations:write", "rooms:read"]
+    );
+
+    // Generate an administrator token.
+    adminToken = await tokenFor(
+      "test|admin",
+      [
+        "reservations:read",
+        "reservations:write",
+        "reservations:manage",
+        "rooms:read",
+        "rooms:manage"
+      ]
+    );
+
+    console.log("\nRunning contract tests...");
+
+    await testListRooms();
+    await testListRoomsWithLimit();
+    await testRoomCursorPagination();
+    await testInvalidLimit();
+    await testInvalidCursor();
+    await testRoomNotFound();
+    await testInvalidRoomId();
+    await testRoomStatusFilters();
+    await testListReservations();
+    await testMalformedJson();
+    await testReservationRequiresIdempotencyKey();
+    await testReservationValidation();
+    await testReservationConflicts();
+    await testUpdateRoomStatusDeletesReservations();
+    await testCreateReadAndIdempotency();
+
+    console.log("\nContract tests passed.");
+  } finally {
+    // Shut down the API.
+    if (server?.listening) {
+      await new Promise((resolve, reject) => {
+        server.close((error) => {
+          if (error) reject(error);
+          else resolve();
+        });
+      });
+    }
+
+    // Close the database connection pool.
+    if (db) {
+      await db.end();
+    }
+
+    // Shut down the local JWKS server.
+    await stopJwksServer();
+  }
 }
 
 main().catch((error) => {
   console.error("\nContract tests failed.");
-  console.error(error.message);
+  console.error(error);
   process.exit(1);
 });

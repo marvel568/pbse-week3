@@ -16,7 +16,7 @@ Example endpoint: https://pbse-week3-vercel.vercel.app/v1/rooms
 | `GET /v1/reservations` | service | — |
 | `PUT /v1/rooms/{roomId}/status` | service | Updates room status and deletes reservations when unavailable. |
 
-## Scopes 
+## Task 4 Scopes 
 
 | Scope | Permits | Student | Admin |
 |---|---|---|---|
@@ -39,7 +39,7 @@ actually see is decided by the object check (Step 8), not by the scope alone.
 | `POST /v1/reservations` | `reservations:write` |
 | `GET /health` | none (public) |
 
-## Step 8a Ownership Documentation
+## Task 4 Step 8a Ownership Documentation
 | Operation | Object named | Ownership rule |
 |---|---|---|
 | `GET /v1/rooms` | collection | No ownership restriction. Authenticated students and administrators with rooms:read can view rooms. |
@@ -48,6 +48,24 @@ actually see is decided by the object check (Step 8), not by the scope alone.
 | `GET /v1/reservations` | collection | Students can view only reservations associated with their own student ID. Administrators can view all reservations. The collection query must enforce this restriction in SQL. |
 | `GET /v1/reservations/{reservationId}` | reservation | The reservation's student owner or an administrator with reservations:read can view it. Other students receive the same 404 response as for a nonexistent reservation. |
 | `POST /v1/reservations` | reservation | Students with reservations:write can create reservations only under their own registered student ID. The student ID is resolved from the authenticated Auth0 subject, not supplied by the client. |
+
+## Task 5 A.1 – User Workflows
+
+The Room Reservation web application supports four primary workflows for students and administrators.
+
+| Workflow | Screen | Permitted Role | API Operation |
+|---|---|---|---|
+| Browse Available Rooms | Available Rooms | Student | `GET /rooms` |
+| Browse Available Rooms | Room Details | Student | `GET /rooms/{roomId}` |
+| Make a Reservation | Reservation Form | Student | `POST /reservations` |
+| Make a Reservation | Reservation Confirmation | Student | Uses the creation response; optionally `GET /reservations/{reservationId}` |
+| View My Reservations | My Reservations | Student | `GET /reservations` |
+| View My Reservations | Reservation Details | Student | `GET /reservations/{reservationId}` |
+| Manage Room Status | Room Management | Administrator | `GET /rooms` |
+| Manage Room Status | Room Details | Administrator | `GET /rooms/{roomId}` |
+| Manage Room Status | Update Room Status | Administrator | `PUT /rooms/{roomId}/status` |
+
+The application uses Auth0 authentication and role-based permissions. Students can browse rooms, create reservations, and view their own reservations. Administrators can inspect rooms and update their operational status.
 
 ## Failure catalogue (A.6.2)
 

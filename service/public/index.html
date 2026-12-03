@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Room Reservation Portal</title>
+
     <style>
         :root {
             --primary: #4f46e5;
@@ -13,6 +14,7 @@
             --text: #1e293b;
             --border: #e2e8f0;
         }
+
         body {
             font-family: system-ui, -apple-system, sans-serif;
             background-color: var(--bg);
@@ -20,10 +22,12 @@
             margin: 0;
             padding: 20px;
         }
+
         .container {
             max-width: 950px;
             margin: 0 auto;
         }
+
         .card {
             background: var(--card-bg);
             border: 1px solid var(--border);
@@ -32,15 +36,21 @@
             margin-bottom: 20px;
             box-shadow: 0 1px 3px rgba(0,0,0,0.05);
         }
-        h2, h3 { margin-top: 0; }
+
+        h2, h3 {
+            margin-top: 0;
+        }
+
         .form-group {
             margin-bottom: 15px;
         }
+
         label {
             display: block;
             margin-bottom: 5px;
             font-weight: 500;
         }
+
         input, select {
             width: 100%;
             padding: 10px;
@@ -48,6 +58,19 @@
             border-radius: 6px;
             box-sizing: border-box;
         }
+
+        /* A.6: Invalid form field styling */
+        input.invalid {
+            border-color: #ef4444;
+            outline: 1px solid #ef4444;
+        }
+
+        .field-error {
+            color: #ef4444;
+            font-size: 13px;
+            margin-top: 5px;
+        }
+
         button {
             background-color: var(--primary);
             color: white;
@@ -57,477 +80,1981 @@
             cursor: pointer;
             font-weight: 500;
         }
-        button:hover { background-color: var(--primary-hover); }
-        button:disabled { opacity: 0.6; cursor: not-allowed; }
-        .btn-danger { background-color: #ef4444; }
-        .btn-danger:hover { background-color: #dc2626; }
-        .btn-warning { background-color: #d97706; }
-        .btn-warning:hover { background-color: #b45309; }
-        .btn-secondary { background-color: #64748b; }
-        .btn-secondary:hover { background-color: #475569; }
-        .hidden { display: none !important; }
-        .error-msg { color: #ef4444; font-size: 14px; margin-top: 10px; font-weight: 500; }
-        .success-msg { color: #166534; font-size: 14px; margin-top: 10px; font-weight: 500; }
-        .empty-row { color: #94a3b8; text-align: center; }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-danger {
+            background-color: #ef4444;
+        }
+
+        .btn-danger:hover {
+            background-color: #dc2626;
+        }
+
+        .btn-warning {
+            background-color: #d97706;
+        }
+
+        .btn-warning:hover {
+            background-color: #b45309;
+        }
+
+        .btn-secondary {
+            background-color: #64748b;
+        }
+
+        .btn-secondary:hover {
+            background-color: #475569;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .error-msg {
+            color: #ef4444;
+            font-size: 14px;
+            margin-top: 10px;
+            font-weight: 500;
+        }
+
+        .success-msg {
+            color: #166534;
+            font-size: 14px;
+            margin-top: 10px;
+            font-weight: 500;
+        }
+
+        .empty-row {
+            color: #94a3b8;
+            text-align: center;
+        }
+
+        /* A.5: Loading and data freshness states */
+        .view-state {
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .view-state.loading {
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+
+        .view-meta {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #64748b;
+        }
+
         table {
             width: 100%;
             border-collapse: collapse;
             margin-top: 10px;
         }
+
         th, td {
             text-align: left;
             padding: 10px;
             border-bottom: 1px solid var(--border);
         }
-        th { background-color: #f1f5f9; }
+
+        th {
+            background-color: #f1f5f9;
+        }
+
         .badge {
             padding: 4px 8px;
             border-radius: 4px;
             font-size: 12px;
             font-weight: 500;
         }
-        .badge-admin { background-color: #fee2e2; color: #991b1b; }
-        .badge-user { background-color: #e0e7ff; color: #3730a3; }
-        .badge-available { background-color: #dcfce7; color: #166534; }
-        .badge-unavailable { background-color: #fee2e2; color: #991b1b; }
-        .flex { display: flex; justify-content: space-between; align-items: center; }
+
+        .badge-admin {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+        .badge-user {
+            background-color: #e0e7ff;
+            color: #3730a3;
+        }
+
+        .badge-available {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+
+        .badge-unavailable {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+        .flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #main-navigation {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+
+        #main-navigation a {
+            display: inline-block;
+            background-color: var(--primary);
+            color: white;
+            text-decoration: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        #main-navigation a:hover {
+            background-color: var(--primary-hover);
+        }
+
+        #main-navigation a[aria-current="page"] {
+            background-color: #312e81;
+        }
+
+        /* Responsive table layout */
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .table-container table {
+            min-width: 650px;
+        }
+
+        /* Smaller screens */
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+
+            .card {
+                padding: 12px;
+            }
+
+            .flex {
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            #main-navigation {
+                gap: 6px;
+            }
+
+            #main-navigation a {
+                font-size: 12px;
+                padding: 7px 9px;
+            }
+
+            th, td {
+                padding: 8px;
+                font-size: 13px;
+            }
+        }
     </style>
 </head>
+
 <body>
     <div class="container">
+
         <!-- LOGIN SECTION -->
         <div id="login-section" class="card">
             <h2>Website Login</h2>
-            <p>Please enter your authorized login details:</p>
-            <form id="login-form" onsubmit="handleLogin(event)">
-                <div class="form-group">
-                    <label for="username">Email / Username</label>
-                    <input type="text" id="username" required placeholder="you@example.com">
-                </div>
-                <div class="form-group">
-                    <label for="password">Password</label>
-                    <input type="password" id="password" required placeholder="••••••••">
-                </div>
-                <button type="submit">Log In</button>
-                <div id="login-error" class="error-msg hidden" role="alert"></div>
-            </form>
+            <p>Sign in securely using Auth0.</p>
+
+            <button type="button" onclick="handleLogin(event)">
+                Log In with Auth0
+            </button>
+
+            <div id="login-error" class="error-msg hidden" role="alert"></div>
         </div>
+
 
         <!-- DASHBOARD SECTION -->
         <div id="dashboard-section" class="card hidden">
+
+            <!-- DASHBOARD HEADER -->
             <div class="flex">
                 <div>
                     <h2>Dashboard</h2>
-                    <p>Welcome, <span id="user-display-name" style="font-weight: bold;"></span> <span id="role-badge" class="badge"></span></p>
+
+                    <p>
+                        Welcome,
+                        <span id="user-display-name" style="font-weight: bold;"></span>
+                        <span id="role-badge" class="badge"></span>
+                    </p>
                 </div>
-                <button onclick="handleLogout()" class="btn-danger">Log Out</button>
+
+                <button onclick="handleLogout()" class="btn-danger">
+                    Log Out
+                </button>
             </div>
 
-            <!-- ADMIN VIEW: ADD ROOM -->
-            <div id="admin-view" class="hidden" style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 15px;">
+
+            <!-- WORKFLOW NAVIGATION -->
+            <nav id="main-navigation" aria-label="Main navigation">
+
+                <a href="#/rooms">
+                    Browse Rooms
+                </a>
+
+                <a href="#/reservations/new" id="nav-booking">
+                    Make a Reservation
+                </a>
+
+                <a href="#/reservations">
+                    View Reservations
+                </a>
+
+                <a href="#/admin/rooms" id="nav-admin-rooms">
+                    Manage Room Status
+                </a>
+
+            </nav>
+
+
+            <!-- ADMIN VIEW -->
+            <div id="admin-view" class="hidden" style="margin-top: 20px;">
                 <h3>Admin Panel: Manage Rooms</h3>
-                <form id="room-form" onsubmit="createRoom(event)" style="margin-bottom: 20px;">
-                    <div class="form-group">
-                        <label for="room-name">Room Name / Number</label>
-                        <input type="text" id="room-name" required placeholder="e.g., Conference Room A">
-                    </div>
-                    <div class="form-group">
-                        <label for="room-capacity">Capacity</label>
-                        <input type="number" id="room-capacity" required placeholder="e.g., 10">
-                    </div>
-                    <button type="submit">Add New Room</button>
-                </form>
+
+                <p>
+                    Administrators can manage room availability using
+                    the Rooms Directory below.
+                </p>
             </div>
 
-            <!-- ROOMS LIST -->
-            <div style="margin-top: 20px;">
+
+            <!-- BROWSE AVAILABLE ROOMS -->
+            <section id="rooms-screen" style="margin-top: 20px;">
+
                 <h3>Rooms Directory</h3>
-                <div id="rooms-error" class="error-msg hidden" role="alert"></div>
-                <table id="rooms-table">
-                    <thead>
-                        <tr>
-                            <th>Room Name</th>
-                            <th>Capacity</th>
-                            <th>Status</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
-            </div>
 
-            <!-- BOOKING FORM (opens when a user clicks "Book Room") -->
-            <form id="booking-form" class="hidden" onsubmit="submitBooking(event)" style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 15px;">
-                <h3>Book: <span id="booking-room-label"></span></h3>
-                <div class="form-group">
-                    <label for="booking-student">Student ID</label>
-                    <input type="text" id="booking-student" required>
+                <!-- A.5: Rooms loading state -->
+                <div id="rooms-loading"
+                    class="view-state loading hidden"
+                    role="status">
+                    Loading rooms...
                 </div>
-                <div class="form-group">
-                    <label for="booking-start">Start</label>
-                    <input type="datetime-local" id="booking-start" required>
-                </div>
-                <div class="form-group">
-                    <label for="booking-end">End</label>
-                    <input type="datetime-local" id="booking-end" required>
-                </div>
-                <button type="submit" id="booking-submit">Confirm Reservation</button>
-                <button type="button" class="btn-secondary" onclick="closeBooking()">Close</button>
-                <div id="booking-error" class="error-msg hidden" role="alert"></div>
-            </form>
 
-            <!-- RESERVATIONS LIST -->
-            <div style="margin-top: 30px;">
+                <!-- A.5: Rooms error state with retry -->
+                <div id="rooms-error"
+                    class="error-msg hidden"
+                    role="alert">
+
+                    <span id="rooms-error-message"></span>
+
+                    <button type="button"
+                        class="btn-secondary"
+                        onclick="loadRooms()">
+                        Retry
+                    </button>
+
+                </div>
+
+                <!-- A.5: Last successful update time -->
+                <div id="rooms-meta" class="view-meta hidden"></div>
+
+                <div class="table-container">
+                    <table id="rooms-table">
+                        <thead>
+                            <tr>
+                                <th>Room ID</th>
+                                <th>Room Number</th>
+                                <th>Capacity</th>
+                                <th>Location</th>
+                                <th>Status</th>
+                                <th id="rooms-action-header">Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <!-- A.7: Load more rooms -->
+                <button type="button"
+                    id="rooms-load-more"
+                    class="btn-secondary hidden"
+                    onclick="loadMoreRooms()">
+                    Load More Rooms
+                </button>
+
+            </section>
+
+
+            <!-- BOOKING FORM -->
+            <section id="booking-screen" class="hidden">
+
+                <form id="booking-form"
+                    onsubmit="submitBooking(event)"
+                    style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 15px;">
+
+                    <h3>
+                        Book:
+                        <span id="booking-room-label"></span>
+                    </h3>
+
+                    <div class="form-group">
+                        <label for="booking-start">Start</label>
+
+                        <input
+                            type="datetime-local"
+                            id="booking-start"
+                            aria-describedby="booking-start-error"
+                            required
+                        >
+
+                        <div id="booking-start-error"
+                            class="field-error hidden"
+                            role="alert"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="booking-end">End</label>
+
+                        <input
+                            type="datetime-local"
+                            id="booking-end"
+                            aria-describedby="booking-end-error"
+                            required
+                        >
+
+                        <div id="booking-end-error"
+                            class="field-error hidden"
+                            role="alert"></div>
+                    </div>
+
+                    <button type="submit" id="booking-submit">
+                        Confirm Reservation
+                    </button>
+
+                    <button type="button"
+                        class="btn-secondary"
+                        onclick="closeBooking()">
+                        Close
+                    </button>
+
+                    <div id="booking-error"
+                        class="error-msg hidden"
+                        role="alert"></div>
+
+                </form>
+
+            </section>
+
+
+            <!-- VIEW RESERVATIONS -->
+            <section id="reservations-screen" style="margin-top: 30px;">
+
                 <h3 id="reservations-title">Reservations</h3>
-                <div id="reservations-status" class="hidden" role="status"></div>
-                <table id="reservations-table">
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Room</th>
-                            <th>Start</th>
-                            <th>End</th>
-                            <th>Student</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
-            </div>
+
+                <!-- A.5: Reservations loading state -->
+                <div id="reservations-loading"
+                    class="view-state loading hidden"
+                    role="status">
+                    Loading reservations...
+                </div>
+
+                <!-- A.5: Reservations error and retry -->
+                <div id="reservations-status"
+                    class="hidden"
+                    role="status">
+
+                    <span id="reservations-status-message"></span>
+
+                    <button type="button"
+                        id="reservations-retry"
+                        class="btn-secondary hidden"
+                        onclick="loadReservations()">
+                        Retry
+                    </button>
+
+                </div>
+
+                <!-- A.5: Last successful update time -->
+                <div id="reservations-meta" class="view-meta hidden"></div>
+
+                <div class="table-container">
+                    <table id="reservations-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Room</th>
+                                <th>Start</th>
+                                <th>End</th>
+                                <th>Student</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <!-- A.7: Load more reservations -->
+                <button type="button"
+                    id="reservations-load-more"
+                    class="btn-secondary hidden"
+                    onclick="loadMoreReservations()">
+                    Load More Reservations
+                </button>
+
+            </section>
+
         </div>
     </div>
+
+
+    <!-- AUTH0 SDK -->
+    <script src="https://cdn.auth0.com/js/auth0-spa-js/2.31/auth0-spa-js.production.js"></script>
+
+    <!-- CENTRALIZED API LAYER -->
+    <script src="/api.js"></script>
+
 
     <script>
         let currentUser = null;
         let roomNamesById = {};
         let bookingRoomId = null;
         let bookingKey = null;
+        let auth0Client = null;
+
+        // A.5: Track successful data loads
+        let roomsHaveLoaded = false;
+        let reservationsHaveLoaded = false;
+
+        let roomsLastFetched = null;
+        let reservationsLastFetched = null;
+
+        // A.7: Track pagination cursors and loaded pages
+        let roomsNextCursor = null;
+        let reservationsNextCursor = null;
+
+        let roomsHasLoadedMore = false;
+        let reservationsHasLoadedMore = false;
+
+        // A.7: Track automatic polling
+        let dataPollingTimer = null;
+        let isPollingData = false;
+
+        // A.8: Track rooms whose original ETags have been loaded.
+        // Background polling must not replace these ETags.
+        let roomEtagsLoaded = new Set();
+
+
+
+        // =====================================================
+        // FRONTEND ROUTING
+        // =====================================================
+
+        function navigateTo(route) {
+            window.location.hash = route;
+        }
+
+
+        function renderRoute() {
+
+            if (!currentUser) return;
+
+            const hash = window.location.hash || '#/rooms';
+            const route = hash.substring(1);
+
+            const [pathname, queryString] = route.split('?');
+            const params = new URLSearchParams(queryString || '');
+
+            const roomsScreen = document.getElementById('rooms-screen');
+            const bookingScreen = document.getElementById('booking-screen');
+            const reservationsScreen = document.getElementById('reservations-screen');
+            const adminView = document.getElementById('admin-view');
+
+
+            // Hide all workflow screens first
+            roomsScreen.classList.add('hidden');
+            bookingScreen.classList.add('hidden');
+            reservationsScreen.classList.add('hidden');
+            adminView.classList.add('hidden');
+
+
+            // Restrict administrator routes
+            if (pathname === '/admin/rooms' && currentUser.role !== 'admin') {
+                navigateTo('/rooms');
+                return;
+            }
+
+
+            // Restrict reservation creation to students
+            if (pathname === '/reservations/new' && currentUser.role !== 'user') {
+                navigateTo('/rooms');
+                return;
+            }
+
+
+            // BROWSE AVAILABLE ROOMS
+            if (pathname === '/rooms') {
+
+                roomsScreen.classList.remove('hidden');
+
+                document.querySelector('#rooms-screen h3').textContent =
+                    'Rooms Directory';
+
+                document.getElementById('rooms-action-header').classList.add('hidden');
+
+                document.querySelectorAll('#rooms-table tbody tr').forEach(row => {
+                    if (row.cells[5]) {
+                        row.cells[5].classList.add('hidden');
+                    }
+                });
+
+            }
+
+
+            // MANAGE ROOM STATUS
+            else if (pathname === '/admin/rooms') {
+
+                roomsScreen.classList.remove('hidden');
+                adminView.classList.remove('hidden');
+
+                document.querySelector('#rooms-screen h3').textContent =
+                    'Rooms Directory';
+
+                document.getElementById('rooms-action-header').classList.remove('hidden');
+
+                document.querySelectorAll('#rooms-table tbody tr').forEach(row => {
+                    if (row.cells[5]) {
+                        row.cells[5].classList.remove('hidden');
+                    }
+                });
+
+            }
+
+
+            // MAKE A RESERVATION
+            else if (pathname === '/reservations/new') {
+
+                const roomId = params.get('roomId');
+
+                if (roomId) {
+
+                    // Initialize the form when opening or refreshing the booking URL
+                    if (String(bookingRoomId) !== String(roomId)) {
+
+                        bookingRoomId = roomId;
+                        bookingKey = crypto.randomUUID();
+
+                        const start = new Date();
+                        start.setHours(start.getHours() + 1, 0, 0, 0);
+
+                        const end = new Date(
+                            start.getTime() + 60 * 60 * 1000
+                        );
+
+                        document.getElementById('booking-room-label').textContent =
+                            roomNamesById[String(roomId)] || roomId;
+
+                        document.getElementById('booking-start').min =
+                            toLocalInput(new Date());
+
+                        document.getElementById('booking-start').value =
+                            toLocalInput(start);
+
+                        document.getElementById('booking-end').value =
+                            toLocalInput(end);
+
+                        clearBookingFieldErrors();
+                        document.getElementById('booking-error').classList.add('hidden');
+                    }
+
+                    bookingScreen.classList.remove('hidden');
+
+                } else {
+
+                    // Let the student choose a room first
+                    roomsScreen.classList.remove('hidden');
+
+                    document.getElementById('rooms-action-header').classList.remove('hidden');
+
+                    document.querySelectorAll('#rooms-table tbody tr').forEach(row => {
+                        if (row.cells[5]) {
+                            row.cells[5].classList.remove('hidden');
+                        }
+                    });
+
+                    document.querySelector('#rooms-screen h3').textContent =
+                        'Choose a Room to Reserve';
+
+                }
+
+            }
+
+
+            // VIEW RESERVATIONS
+            else if (pathname === '/reservations') {
+
+                reservationsScreen.classList.remove('hidden');
+
+            }
+
+
+            // UNKNOWN ROUTE
+            else {
+
+                navigateTo('/rooms');
+                return;
+
+            }
+
+
+            // Update the active navigation link
+            document.querySelectorAll('#main-navigation a').forEach(link => {
+
+                link.removeAttribute('aria-current');
+
+                if (link.getAttribute('href') === `#${pathname}`) {
+                    link.setAttribute('aria-current', 'page');
+                }
+
+            });
+
+        }
+
+
+        window.addEventListener('hashchange', renderRoute);
+
+
+
+        // =====================================================
+        // AUTH0 INITIALIZATION
+        // =====================================================
+
+        async function initializeAuth0() {
+
+            auth0Client = await auth0.createAuth0Client({
+
+                domain: 'roomreservation-pbse.au.auth0.com',
+
+                clientId: 'mHMwmHrCxfCk4S9NEhZVpYnYEhrEfrkj',
+
+                authorizationParams: {
+
+                    redirect_uri: window.location.origin + '/',
+
+                    audience: 'https://studyroom-api',
+
+                    scope: 'openid profile email offline_access rooms:read rooms:manage reservations:read reservations:write reservations:manage'
+
+                },
+
+                useRefreshTokens: true
+
+            });
+
+
+            // Process the Auth0 redirect after login
+            const query = new URLSearchParams(window.location.search);
+
+            if (query.has('code') && query.has('state')) {
+
+                await auth0Client.handleRedirectCallback();
+
+                window.history.replaceState(
+                    {},
+                    document.title,
+                    window.location.pathname + window.location.hash
+                );
+
+            }
+
+
+            const isAuthenticated = await auth0Client.isAuthenticated();
+
+            if (isAuthenticated) {
+
+                const user = await auth0Client.getUser();
+
+                const accessToken = await auth0Client.getTokenSilently();
+
+
+                // Decode the JWT payload to read API permissions
+                // This is for frontend display only.
+                // The backend must still enforce authorization.
+                const tokenParts = accessToken.split('.')[1];
+
+                const tokenPayload = JSON.parse(
+                    atob(
+                        tokenParts
+                            .replace(/-/g, '+')
+                            .replace(/_/g, '/')
+                            .padEnd(Math.ceil(tokenParts.length / 4) * 4, '=')
+                    )
+                );
+
+
+                const permissions = tokenPayload.permissions || [];
+
+                // console.log('User permissions:', permissions);
+
+                const isAdmin = permissions.includes('rooms:manage');
+
+
+                currentUser = {
+
+                    name: user.name || user.email || user.sub,
+
+                    role: isAdmin ? 'admin' : 'user',
+
+                    permissions: permissions
+
+                };
+
+
+                document.getElementById('user-display-name').innerText =
+                    currentUser.name;
+
+
+                const badge = document.getElementById('role-badge');
+
+                badge.innerText = currentUser.role.toUpperCase();
+
+                badge.className = `badge badge-${currentUser.role}`;
+
+
+                document.getElementById('login-section').classList.add('hidden');
+
+                document.getElementById('dashboard-section').classList.remove('hidden');
+
+
+                // Configure navigation according to the user's role
+                document.getElementById('nav-booking').classList.toggle(
+                    'hidden',
+                    currentUser.role !== 'user'
+                );
+
+                document.getElementById('nav-admin-rooms').classList.toggle(
+                    'hidden',
+                    currentUser.role !== 'admin'
+                );
+
+
+                // Configure reservation heading
+                if (currentUser.role === 'admin') {
+
+                    document.getElementById('reservations-title').innerText =
+                        'All Reservations (Admin View)';
+
+                } else {
+
+                    document.getElementById('reservations-title').innerText =
+                        'Reservations';
+
+                }
+
+
+                // Load data from the backend
+                await loadData();
+
+                // A.7: Start automatic polling after the initial data load
+                startDataPolling();
+
+
+                // Restore the previous workflow after session expiry
+                const returnTo = sessionStorage.getItem('returnAfterLogin');
+
+                if (returnTo) {
+                    sessionStorage.removeItem('returnAfterLogin');
+                    window.location.hash = returnTo;
+                }
+
+
+                // Open the default workflow or restore the requested URL
+                if (!window.location.hash) {
+
+                    navigateTo('/rooms');
+
+                } else {
+
+                    renderRoute();
+
+                }
+
+            }
+
+        }
+
+
+
+        // =====================================================
+        // HELPER FUNCTIONS
+        // =====================================================
 
         function escapeHtml(value) {
+
             return String(value ?? '')
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
+
         }
+
 
         function toList(response) {
+
             if (Array.isArray(response)) return response;
-            if (response && Array.isArray(response.items)) return response.items;
+
+            if (response && Array.isArray(response.items)) {
+                return response.items;
+            }
+
             return null;
+
         }
+
 
         function formatTime(value) {
+
             const d = new Date(value);
+
             return isNaN(d) ? String(value ?? '') : d.toLocaleString();
+
         }
+
 
         function toLocalInput(d) {
+
             const pad = n => String(n).padStart(2, '0');
+
             return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
         }
 
-        async function apiFetch(url, options = {}) {
-            const response = await fetch(url, { credentials: 'same-origin', ...options });
-            if (!response.ok) {
-                const error = new Error(`Request failed with HTTP ${response.status}`);
-                error.status = response.status;
-                try { error.problem = JSON.parse(await response.text()); } catch (_) { error.problem = null; }
-                throw error;
-            }
-            if (response.status === 204) return null;
-            const text = await response.text();
-            return text ? JSON.parse(text) : null;
-        }
 
-        // Builds a readable message from the server's problem response (detail + invalidFields).
         function problemMessage(err, fallback) {
-            const p = err.problem;
-            if (!p || !p.detail) return fallback;
-            const fields = Array.isArray(p.invalidFields) && p.invalidFields.length
-                ? ` (${p.invalidFields.map(f => typeof f === 'string' ? f : (f.field || f.name || JSON.stringify(f))).join(', ')})`
-                : '';
-            return p.detail + fields;
+            return err.userMessage || err.problem?.detail || fallback;
         }
 
-        function showReservationStatus(message, isError) {
-            const box = document.getElementById('reservations-status');
-            box.textContent = message;
-            box.className = isError ? 'error-msg' : 'success-msg';
+
+        // A.6: Clear validation errors from the booking fields
+        function clearBookingFieldErrors() {
+
+            const fields = ['start', 'end'];
+
+            fields.forEach(field => {
+
+                const input = document.getElementById(`booking-${field}`);
+
+                const error = document.getElementById(`booking-${field}-error`);
+
+                input.classList.remove('invalid');
+
+                input.removeAttribute('aria-invalid');
+
+                error.textContent = '';
+
+                error.classList.add('hidden');
+
+            });
+
         }
+
+
+        // A.6: Display a validation error beside a specific booking field
+        function showBookingFieldError(field, message) {
+
+            const fieldMap = {
+                startTime: 'start',
+                endTime: 'end',
+                start: 'start',
+                end: 'end'
+            };
+
+            const inputName = fieldMap[field];
+
+            if (!inputName) return false;
+
+            const input = document.getElementById(`booking-${inputName}`);
+
+            const error = document.getElementById(`booking-${inputName}-error`);
+
+            input.classList.add('invalid');
+
+            input.setAttribute('aria-invalid', 'true');
+
+            error.textContent = message;
+
+            error.classList.remove('hidden');
+
+            return true;
+
+        }
+
+
+        // A.5: Reservation status helper
+        function showReservationStatus(message, isError, showRetry = false) {
+
+            const box = document.getElementById('reservations-status');
+            const messageElement = document.getElementById('reservations-status-message');
+            const retryButton = document.getElementById('reservations-retry');
+
+            messageElement.textContent = message;
+
+            box.className = isError ? 'error-msg' : 'success-msg';
+
+            retryButton.classList.toggle('hidden', !showRetry);
+
+        }
+
 
         function clearReservationStatus() {
-            document.getElementById('reservations-status').className = 'hidden';
+
+            const box = document.getElementById('reservations-status');
+
+            box.className = 'hidden';
+
+            document.getElementById('reservations-status-message').textContent = '';
+
+            document.getElementById('reservations-retry').classList.add('hidden');
+
         }
+
+
+
+        // =====================================================
+        // LOGIN AND LOGOUT
+        // =====================================================
 
         async function handleLogin(e) {
+
             e.preventDefault();
-            const usernameInput = document.getElementById('username').value.trim();
-            const passwordInput = document.getElementById('password').value;
+
             const errorDiv = document.getElementById('login-error');
+
             errorDiv.classList.add('hidden');
+
             try {
-                currentUser = await apiFetch('/auth/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username: usernameInput, password: passwordInput })
-                });
+
+                await auth0Client.loginWithRedirect();
+
             } catch (err) {
-                currentUser = null;
-                errorDiv.textContent = err.status === 401
-                    ? 'Invalid username or password. Please try again.'
-                    : 'Login is unavailable right now. Please try again later.';
+
+                console.error('Auth0 login failed:', err);
+
+                errorDiv.textContent =
+                    'Unable to start login. Please try again later.';
+
                 errorDiv.classList.remove('hidden');
-                return;
+
             }
 
-            document.getElementById('user-display-name').innerText = currentUser.name;
-            const badge = document.getElementById('role-badge');
-            badge.innerText = currentUser.role.toUpperCase();
-            badge.className = `badge badge-${currentUser.role}`;
-
-            document.getElementById('login-section').classList.add('hidden');
-            document.getElementById('dashboard-section').classList.remove('hidden');
-
-            if (currentUser.role === 'admin') {
-                document.getElementById('admin-view').classList.remove('hidden');
-                document.getElementById('reservations-title').innerText = 'All Reservations (Admin View)';
-            } else {
-                document.getElementById('admin-view').classList.add('hidden');
-                document.getElementById('reservations-title').innerText = 'Reservations';
-            }
-
-            await loadData();
         }
 
-        async function handleLogout() {
-            try { await apiFetch('/auth/logout', { method: 'POST' }); } catch (err) { console.error('Logout failed:', err); }
+
+        async function handleLogout(preserveLocation = false) {
+
+            // Stop automatic polling when the user logs out
+            if (dataPollingTimer) {
+                clearInterval(dataPollingTimer);
+                dataPollingTimer = null;
+            }
+
+            isPollingData = false;
+
+            // Clear cached API responses
+            clearApiCache();
+
+            // Clear stored room ETag tracking
+            roomEtagsLoaded.clear();
+
+
+            // Remember the current workflow if the session expired
+            if (preserveLocation) {
+
+                sessionStorage.setItem(
+                    'returnAfterLogin',
+                    window.location.hash || '#/rooms'
+                );
+
+            }
+
             currentUser = null;
+
             roomNamesById = {};
-            closeBooking();
-            document.getElementById('login-section').classList.remove('hidden');
-            document.getElementById('dashboard-section').classList.add('hidden');
-            document.getElementById('login-form').reset();
-            document.getElementById('login-error').classList.add('hidden');
-            clearReservationStatus();
+
+            bookingRoomId = null;
+
+            bookingKey = null;
+
+
+            await auth0Client.logout({
+
+                logoutParams: {
+
+                    returnTo: window.location.origin
+
+                }
+
+            });
+
         }
+
+
+
+        // =====================================================
+        // DATA LOADING
+        // =====================================================
 
         async function loadData() {
+
             await loadRooms();
+
             await loadReservations();
+
         }
 
-        async function loadRooms() {
-            const roomsError = document.getElementById('rooms-error');
-            roomsError.classList.add('hidden');
-            try {
-                const rooms = toList(await apiFetch('/v1/rooms'));
-                if (!rooms) throw new Error('The rooms service returned an unexpected response.');
-                const roomsTbody = document.querySelector('#rooms-table tbody');
-                roomsTbody.innerHTML = '';
-                roomNamesById = {};
 
-                if (rooms.length === 0) {
-                    roomsTbody.innerHTML = '<tr><td colspan="4" class="empty-row">No rooms yet.</td></tr>';
+        // A.7: Load rooms with pagination and ETag support
+        async function loadRooms(cursor = null, append = false, silent = false) {
+
+            const roomsError = document.getElementById('rooms-error');
+            const roomsErrorMessage = document.getElementById('rooms-error-message');
+            const roomsLoading = document.getElementById('rooms-loading');
+            const roomsMeta = document.getElementById('rooms-meta');
+            const loadMoreButton = document.getElementById('rooms-load-more');
+
+            // Show loading state
+            if (!silent) {
+                roomsLoading.classList.remove('hidden');
+            }
+
+            roomsError.classList.add('hidden');
+
+            if (append) {
+                loadMoreButton.disabled = true;
+            }
+
+
+            try {
+
+                const response = cursor
+                    ? await getRooms({ cursor })
+                    : await getRooms();
+
+                const rooms = toList(response);
+
+                if (!rooms) {
+                    throw new Error(
+                        'The rooms service returned an unexpected response.'
+                    );
                 }
 
-                rooms.forEach(room => {
-                    const roomName = room.roomNumber || room.name || room.room_name || 'Room ' + room.id;
-                    roomNamesById[String(room.id)] = roomName;
 
-                    const isAvailable = room.room_status === 'available';
-                    const statusBadge = isAvailable
-                        ? `<span class="badge badge-available">Available</span>`
-                        : `<span class="badge badge-unavailable">Unavailable</span>`;
+                // A.8: Capture each room's ETag when it is first loaded.
+                // Do not refresh these ETags during automatic list polling.
+                const roomsNeedingETags = rooms.filter(room =>
+                    !roomEtagsLoaded.has(String(room.id))
+                );
 
-                    let actionButton = '';
-                    if (currentUser.role === 'admin') {
-                        const toggleText = isAvailable ? 'Make Unavailable' : 'Make Available';
-                        const toggleClass = isAvailable ? 'btn-warning' : '';
-                        actionButton = `<button class="${toggleClass}" onclick="toggleRoomStatus('${escapeHtml(room.id)}', ${isAvailable})">${toggleText}</button>`;
-                    } else {
-                        if (isAvailable) {
-                            actionButton = `<button data-action="book" data-id="${escapeHtml(room.id)}">Book Room</button>`;
+                await Promise.allSettled(
+                    roomsNeedingETags.map(async room => {
+                        await getRoom(room.id);
+                        roomEtagsLoaded.add(String(room.id));
+                    })
+                );
+
+
+                const roomsTbody = document.querySelector('#rooms-table tbody');
+
+                if (!append) {
+                    roomNamesById = {};
+                    roomsNextCursor = null;
+                }
+
+
+                // Remember that the request succeeded
+                roomsHaveLoaded = true;
+                roomsLastFetched = new Date();
+
+                roomsNextCursor = response.nextCursor || null;
+
+
+                // EMPTY STATE
+                if (rooms.length === 0 && !append) {
+
+                    roomsTbody.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="empty-row">
+                                No rooms yet.
+                            </td>
+                        </tr>
+                    `;
+
+                } else {
+
+                    // CONTENT STATE
+                    const roomRows = [];
+
+
+                    rooms.forEach(room => {
+
+                        const roomId = room.id;
+
+                        const roomNumber = room.roomNumber || 'Room ' + roomId;
+
+                        const roomStatus = room.room_status;
+
+                        const isAvailable = roomStatus === 'available';
+
+
+                        roomNamesById[String(roomId)] = roomNumber;
+
+
+                        // Display room status
+                        let statusBadge;
+
+
+                        if (roomStatus === 'available') {
+
+                            statusBadge =
+                                '<span class="badge badge-available">Available</span>';
+
+                        } else if (roomStatus === 'reserved') {
+
+                            statusBadge =
+                                '<span class="badge badge-unavailable">Reserved</span>';
+
+                        } else if (roomStatus === 'maintenance') {
+
+                            statusBadge =
+                                '<span class="badge badge-unavailable">Maintenance</span>';
+
                         } else {
-                            actionButton = `<span style="color: #94a3b8; font-size: 14px;">Closed</span>`;
+
+                            statusBadge =
+                                '<span class="badge badge-unavailable">Unknown</span>';
+
                         }
+
+
+                        // Generate actions according to the user's role
+                        let actionButton = '';
+
+
+                        if (currentUser.role === 'admin') {
+
+                            const toggleText = isAvailable
+                                ? 'Make Unavailable'
+                                : 'Make Available';
+
+                            const toggleClass = isAvailable
+                                ? 'btn-warning'
+                                : '';
+
+
+                            actionButton = `
+                                <button class="${toggleClass}"
+                                    onclick="toggleRoomStatus('${escapeHtml(roomId)}', ${isAvailable})">
+                                    ${toggleText}
+                                </button>
+                            `;
+
+                        } else {
+
+                            if (isAvailable) {
+
+                                actionButton = `
+                                    <button data-action="book"
+                                        data-id="${escapeHtml(roomId)}">
+                                        Book Room
+                                    </button>
+                                `;
+
+                            } else {
+
+                                actionButton = `
+                                    <span style="color: #94a3b8; font-size: 14px;">
+                                        Closed
+                                    </span>
+                                `;
+
+                            }
+
+                        }
+
+
+                        roomRows.push(`
+                            <tr>
+                                <td>${escapeHtml(roomId ?? 'N/A')}</td>
+                                <td>${escapeHtml(roomNumber)}</td>
+                                <td>${escapeHtml(room.capacity ?? 'N/A')}</td>
+                                <td>${escapeHtml(room.location ?? 'N/A')}</td>
+                                <td>${statusBadge}</td>
+                                <td>${actionButton}</td>
+                            </tr>
+                        `);
+
+                    });
+
+
+                    if (append) {
+                        roomsTbody.insertAdjacentHTML('beforeend', roomRows.join(''));
+                    } else {
+                        roomsTbody.innerHTML = roomRows.join('');
                     }
 
-                    roomsTbody.innerHTML += `
-                        <tr>
-                            <td>${escapeHtml(roomName)}</td>
-                            <td>${escapeHtml(room.capacity || 'N/A')}</td>
-                            <td>${statusBadge}</td>
-                            <td>${actionButton}</td>
-                        </tr>
-                    `;
-                });
+                }
+
+
+                // Remember whether additional pages have been loaded
+                if (append) {
+                    roomsHasLoadedMore = true;
+                }
+
+
+                // Show or hide the Load More button
+                loadMoreButton.classList.toggle('hidden', !roomsNextCursor);
+
+
+                // Refresh the booking room label if a booking is already open
+                if (bookingRoomId !== null) {
+
+                    document.getElementById('booking-room-label').textContent =
+                        roomNamesById[String(bookingRoomId)] || bookingRoomId;
+
+                }
+
+
+                // Display the last successful update time
+                roomsMeta.textContent =
+                    `Last updated: ${roomsLastFetched.toLocaleString()}`;
+
+                roomsMeta.classList.remove('hidden');
+
+
+                // Reapply the current route's Action column visibility
+                renderRoute();
+
+
             } catch (err) {
-                console.error("Error loading rooms:", err);
-                roomsError.textContent = err.status === 500
-                    ? 'Rooms could not be loaded (HTTP 500). The rooms service or its database is reporting a server error. Please try again later.'
+
+                console.error('Error loading rooms:', err);
+
+
+                let message = err.status === 500
+                    ? 'Rooms could not be loaded (HTTP 500). The rooms service or its database is reporting a server error.'
                     : err.status === 401
                         ? 'Your login has expired. Please log in again.'
-                        : `Could not load room data${err.status ? ` (HTTP ${err.status})` : ''}. Please try again later.`;
-                roomsError.classList.remove('hidden');
-                if (err.status === 401) handleLogout();
-            }
-        }
+                        : err.userMessage ||
+                          `Could not load room data${err.status ? ` (HTTP ${err.status})` : ''}.`;
 
-        async function loadReservations() {
-            const resTbody = document.querySelector('#reservations-table tbody');
-            try {
-                const reservations = toList(await apiFetch('/v1/reservations'));
-                if (!reservations) throw new Error('The reservations service returned an unexpected response.');
 
-                resTbody.innerHTML = '';
+                if (roomsHaveLoaded) {
 
-                if (reservations.length === 0) {
-                    resTbody.innerHTML = '<tr><td colspan="6" class="empty-row">No reservations yet.</td></tr>';
-                    return;
+                    // Keep previously loaded data visible
+                    message += ' Showing previously loaded data.';
+
+                    roomsMeta.textContent =
+                        `Last successful update: ${roomsLastFetched.toLocaleString()} (STALE DATA)`;
+
+                    roomsMeta.classList.remove('hidden');
+
+                } else {
+
+                    roomsMeta.classList.add('hidden');
+
                 }
 
-                reservations.forEach(res => {
-                    const roomLabel = roomNamesById[String(res.roomId)] || res.roomId;
-                    resTbody.innerHTML += `
+
+                roomsErrorMessage.textContent = message;
+
+                roomsError.classList.remove('hidden');
+
+
+                if (err.status === 401) {
+                    handleLogout(true);
+                }
+
+            } finally {
+
+                // Hide loading state whether request succeeds or fails
+                if (!silent) {
+                    roomsLoading.classList.add('hidden');
+                }
+
+                loadMoreButton.disabled = false;
+
+            }
+
+        }
+
+
+        // A.7: Load the next page of rooms
+        async function loadMoreRooms() {
+
+            if (!roomsNextCursor) return;
+
+            await loadRooms(roomsNextCursor, true);
+
+        }
+
+
+
+        // A.7: Load reservations with pagination and ETag support
+        async function loadReservations(cursor = null, append = false, silent = false) {
+
+            const resTbody = document.querySelector('#reservations-table tbody');
+
+            const reservationsLoading =
+                document.getElementById('reservations-loading');
+
+            const reservationsMeta =
+                document.getElementById('reservations-meta');
+
+            const loadMoreButton =
+                document.getElementById('reservations-load-more');
+
+
+            // Show loading state
+            if (!silent) {
+                reservationsLoading.classList.remove('hidden');
+            }
+
+            if (!append) {
+                clearReservationStatus();
+            } else {
+                loadMoreButton.disabled = true;
+            }
+
+
+            try {
+
+                const response = cursor
+                    ? await getReservations({ cursor })
+                    : await getReservations();
+
+                const reservations = toList(response);
+
+                if (!reservations) {
+                    throw new Error(
+                        'The reservations service returned an unexpected response.'
+                    );
+                }
+
+
+                if (!append) {
+                    reservationsNextCursor = null;
+                }
+
+
+                // Remember that the request succeeded
+                reservationsHaveLoaded = true;
+
+                reservationsLastFetched = new Date();
+
+                reservationsNextCursor = response.nextCursor || null;
+
+
+                // EMPTY STATE
+                if (reservations.length === 0 && !append) {
+
+                    resTbody.innerHTML = `
                         <tr>
-                            <td>${escapeHtml(res.id)}</td>
-                            <td>${escapeHtml(roomLabel)}</td>
-                            <td>${escapeHtml(formatTime(res.startTime))}</td>
-                            <td>${escapeHtml(formatTime(res.endTime))}</td>
-                            <td>${escapeHtml(res.studentId)}</td>
-                            <td>${escapeHtml(res.status)}</td>
+                            <td colspan="6" class="empty-row">
+                                No reservations yet.
+                            </td>
                         </tr>
                     `;
-                });
+
+                } else {
+
+                    // CONTENT STATE
+                    const reservationRows = [];
+
+
+                    reservations.forEach(res => {
+
+                        const roomLabel =
+                            roomNamesById[String(res.roomId)] || res.roomId;
+
+
+                        reservationRows.push(`
+                            <tr>
+                                <td>${escapeHtml(res.id)}</td>
+                                <td>${escapeHtml(roomLabel)}</td>
+                                <td>${escapeHtml(formatTime(res.startTime))}</td>
+                                <td>${escapeHtml(formatTime(res.endTime))}</td>
+                                <td>${escapeHtml(res.studentId)}</td>
+                                <td>${escapeHtml(res.status)}</td>
+                            </tr>
+                        `);
+
+                    });
+
+
+                    if (append) {
+                        resTbody.insertAdjacentHTML('beforeend', reservationRows.join(''));
+                    } else {
+                        resTbody.innerHTML = reservationRows.join('');
+                    }
+
+                }
+
+
+                // Remember whether additional pages have been loaded
+                if (append) {
+                    reservationsHasLoadedMore = true;
+                }
+
+
+                // Show or hide the Load More button
+                loadMoreButton.classList.toggle('hidden', !reservationsNextCursor);
+
+
+                // Display the last successful update time
+                reservationsMeta.textContent =
+                    `Last updated: ${reservationsLastFetched.toLocaleString()}`;
+
+                reservationsMeta.classList.remove('hidden');
+
+
             } catch (err) {
-                console.error("Error loading reservations:", err);
-                resTbody.innerHTML = '';
+
+                console.error('Error loading reservations:', err);
+
+
                 if (err.status === 401) {
-                    handleLogout();
+
+                    handleLogout(true);
+
+                    return;
+
+                }
+
+
+                let message = err.userMessage ||
+                    `Could not load reservations${err.status ? ` (HTTP ${err.status})` : ''}.`;
+
+
+                if (reservationsHaveLoaded) {
+
+                    // Keep previously loaded reservations visible
+                    message += ' Showing previously loaded data.';
+
+                    reservationsMeta.textContent =
+                        `Last successful update: ${reservationsLastFetched.toLocaleString()} (STALE DATA)`;
+
+                    reservationsMeta.classList.remove('hidden');
+
+                } else {
+
+                    reservationsMeta.classList.add('hidden');
+
+                }
+
+
+                showReservationStatus(message, true, true);
+
+            } finally {
+
+                // Hide loading state whether request succeeds or fails
+                if (!silent) {
+                    reservationsLoading.classList.add('hidden');
+                }
+
+                loadMoreButton.disabled = false;
+
+            }
+
+        }
+
+
+        // A.7: Load the next page of reservations
+        async function loadMoreReservations() {
+
+            if (!reservationsNextCursor) return;
+
+            await loadReservations(reservationsNextCursor, true);
+
+        }
+
+
+        // A.7: Automatically refresh the first page every 30 seconds
+        function startDataPolling() {
+
+            if (dataPollingTimer) {
+                clearInterval(dataPollingTimer);
+            }
+
+            dataPollingTimer = setInterval(async () => {
+
+                if (!currentUser || isPollingData) return;
+
+                isPollingData = true;
+
+                try {
+
+                    // Poll only lists where additional pages have not been loaded.
+                    // The API layer handles ETag and 304 responses.
+                    if (!roomsHasLoadedMore) {
+                        await loadRooms(null, false, true);
+                    }
+
+                    if (!reservationsHasLoadedMore && currentUser) {
+                        await loadReservations(null, false, true);
+                    }
+
+                } finally {
+
+                    isPollingData = false;
+
+                }
+
+            }, 30000);
+
+        }
+
+
+        // =====================================================
+        // ROOM MANAGEMENT
+        // =====================================================
+        async function toggleRoomStatus(roomId, currentAvailability) {
+
+            const newStatus = !currentAvailability;
+
+            const action = newStatus
+                ? 'available'
+                : 'maintenance';
+
+
+            const confirmed = confirm(
+                `Are you sure you want to change this room's status to ${action}?\n\nChanging the room to maintenance will permanently delete all existing reservations for this room.`
+            );
+
+
+            if (!confirmed) return;
+
+
+            try {
+
+                // Send the update using the ETag captured when the room was loaded.
+                await updateRoomStatus(roomId, action);
+
+                // Reload all room ETags because a successful update clears the API cache.
+                roomEtagsLoaded.clear();
+
+                // Reset pagination after changing room data
+                roomsHasLoadedMore = false;
+                roomsNextCursor = null;
+
+                reservationsHasLoadedMore = false;
+                reservationsNextCursor = null;
+
+                await loadData();
+
+            } catch (err) {
+
+                console.error('Room status update failed:', err);
+
+                if (err.status === 401) {
+                    handleLogout(true);
                     return;
                 }
-                showReservationStatus(
-                    `Could not load reservations${err.status ? ` (HTTP ${err.status})` : ''}. Please try again later.`,
-                    true
+
+                // Handle a concurrent update by another administrator.
+                if (err.status === 412) {
+
+                    // Refresh the room and reservation lists.
+                    roomsHasLoadedMore = false;
+                    roomsNextCursor = null;
+
+                    reservationsHasLoadedMore = false;
+                    reservationsNextCursor = null;
+
+                    await loadData();
+
+                    const latestStatus = err.latestRoom?.room_status;
+
+                    const statusMessage = latestStatus
+                        ? `\n\nThe latest room status is: ${latestStatus}.`
+                        : '';
+
+                    alert(
+                        'Your update was not applied because another administrator changed this room after you loaded it. The room information has been refreshed. Please review the latest status before trying again.' +
+                        statusMessage
+                    );
+
+                    return;
+                }
+
+                alert(
+                    err.userMessage || `Could not update room status${err.status ? ` (HTTP ${err.status})` : ''}. Please try again.`
                 );
+
             }
+
         }
 
-        async function createRoom(e) {
-            e.preventDefault();
-            const name = document.getElementById('room-name').value;
-            const capacity = document.getElementById('room-capacity').value;
 
-            await apiFetch('/v1/rooms', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, capacity: parseInt(capacity), isAvailable: true })
-            });
-
-            document.getElementById('room-form').reset();
-            loadData();
-        }
-
-        async function toggleRoomStatus(roomId, currentAvailability) {
-            const newStatus = !currentAvailability;
-            await apiFetch(`/v1/rooms/${roomId}/status`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ status: newStatus ? 'available' : 'maintenance' })
-            });
-            loadData();
-        }
-
-        // ---- Booking ----
+        // =====================================================
+        // RESERVATION BOOKING
+        // =====================================================
 
         function openBooking(roomId) {
+
             bookingRoomId = roomId;
-            // One key per booking attempt. The server saves it only after a successful booking,
-            // so retrying after a failure with the same key is safe.
+
+            // One idempotency key per booking attempt
             bookingKey = crypto.randomUUID();
 
-            const start = new Date();
-            start.setHours(start.getHours() + 1, 0, 0, 0);
-            const end = new Date(start.getTime() + 60 * 60 * 1000);
 
-            document.getElementById('booking-room-label').textContent = roomNamesById[String(roomId)] || roomId;
-            document.getElementById('booking-start').min = toLocalInput(new Date());
-            document.getElementById('booking-start').value = toLocalInput(start);
-            document.getElementById('booking-end').value = toLocalInput(end);
+            const start = new Date();
+
+            start.setHours(start.getHours() + 1, 0, 0, 0);
+
+            const end = new Date(
+                start.getTime() + 60 * 60 * 1000
+            );
+
+
+            document.getElementById('booking-room-label').textContent =
+                roomNamesById[String(roomId)] || roomId;
+
+            document.getElementById('booking-start').min =
+                toLocalInput(new Date());
+
+            document.getElementById('booking-start').value =
+                toLocalInput(start);
+
+            document.getElementById('booking-end').value =
+                toLocalInput(end);
+
+            clearBookingFieldErrors();
+
             document.getElementById('booking-error').classList.add('hidden');
+
+
             clearReservationStatus();
 
-            const form = document.getElementById('booking-form');
-            form.classList.remove('hidden');
-            form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            document.getElementById('booking-screen').classList.remove('hidden');
+            document.getElementById('booking-form').classList.remove('hidden');
+
+            // Navigate to the booking workflow URL
+            navigateTo(
+                '/reservations/new?roomId=' + encodeURIComponent(roomId)
+            );
+
         }
+
 
         function closeBooking() {
+
             bookingRoomId = null;
+
             bookingKey = null;
+
+
             const form = document.getElementById('booking-form');
+
             form.reset();
+
             form.classList.add('hidden');
+
+            clearBookingFieldErrors();
+
             document.getElementById('booking-error').classList.add('hidden');
+
+
+            navigateTo('/rooms');
+
         }
+
 
         function showBookingError(message) {
+
             const box = document.getElementById('booking-error');
+
             box.textContent = message;
+
             box.classList.remove('hidden');
+
         }
 
-        async function submitBooking(e) {
-            e.preventDefault();
+
+
+        // =====================================================
+        // A.6: BOOKING FIELD VALIDATION
+        // =====================================================
+
+        function validateBookingForm() {
+
+            clearBookingFieldErrors();
+
             document.getElementById('booking-error').classList.add('hidden');
 
-            const studentId = document.getElementById('booking-student').value.trim();
-            const start = new Date(document.getElementById('booking-start').value);
-            const end = new Date(document.getElementById('booking-end').value);
+            const startInput = document.getElementById('booking-start');
 
-            if (!studentId) return showBookingError('Please enter a student ID.');
-            if (isNaN(start) || isNaN(end)) return showBookingError('Please choose a valid start and end time.');
-            if (start < new Date()) return showBookingError('The start time is in the past. Please pick a future time.');
-            if (end <= start) return showBookingError('The end time must be after the start time.');
+            const endInput = document.getElementById('booking-end');
 
-            const submitBtn = document.getElementById('booking-submit');
-            submitBtn.disabled = true;
-            try {
-                await apiFetch('/v1/reservations', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Idempotency-Key': bookingKey
-                    },
-                    body: JSON.stringify({
-                        roomId: bookingRoomId,
-                        studentId,
-                        startTime: start.toISOString(),
-                        endTime: end.toISOString()
-                    })
-                });
-                closeBooking();
-                await loadData();
-                showReservationStatus('Reservation created successfully!', false);
-            } catch (err) {
-                console.error('Booking failed:', err);
-                if (err.status === 401) { handleLogout(); return; }
-                showBookingError(problemMessage(
-                    err,
-                    `Could not create the reservation${err.status ? ` (HTTP ${err.status})` : ''}. Please try again.`
-                ));
-            } finally {
-                submitBtn.disabled = false;
+            const start = new Date(startInput.value);
+
+            const end = new Date(endInput.value);
+
+            let valid = true;
+
+
+            if (!startInput.value || isNaN(start)) {
+
+                showBookingFieldError(
+                    'startTime',
+                    'Please choose a valid start time.'
+                );
+
+                valid = false;
+
+            } else if (start < new Date()) {
+
+                showBookingFieldError(
+                    'startTime',
+                    'The start time is in the past. Please choose a future time.'
+                );
+
+                valid = false;
+
             }
+
+
+            if (!endInput.value || isNaN(end)) {
+
+                showBookingFieldError(
+                    'endTime',
+                    'Please choose a valid end time.'
+                );
+
+                valid = false;
+
+            } else if (!isNaN(start) && end <= start) {
+
+                showBookingFieldError(
+                    'endTime',
+                    'The end time must be after the start time.'
+                );
+
+                valid = false;
+
+            }
+
+
+            return valid;
+
         }
 
-        // Handle Book clicks without putting ids inside inline JS.
-        document.addEventListener('click', (event) => {
-            const button = event.target.closest('button[data-action="book"]');
-            if (button) openBooking(button.dataset.id);
+
+
+        // =====================================================
+        // SUBMIT RESERVATION
+        // =====================================================
+
+        async function submitBooking(e) {
+
+            e.preventDefault();
+
+            if (!validateBookingForm()) return;
+
+
+            const start = new Date(
+                document.getElementById('booking-start').value
+            );
+
+            const end = new Date(
+                document.getElementById('booking-end').value
+            );
+
+
+            const submitBtn = document.getElementById('booking-submit');
+
+            submitBtn.disabled = true;
+
+
+            try {
+
+                await createReservation({
+
+                    roomId: bookingRoomId,
+
+                    startTime: start.toISOString(),
+
+                    endTime: end.toISOString()
+
+                }, bookingKey);
+
+
+                closeBooking();
+
+                // Reset pagination after creating a reservation
+                reservationsHasLoadedMore = false;
+                reservationsNextCursor = null;
+
+                await loadData();
+
+                showReservationStatus(
+                    'Reservation created successfully!',
+                    false
+                );
+
+
+            } catch (err) {
+
+                console.error('Booking failed:', err);
+
+
+                if (err.status === 401) {
+
+                    handleLogout(true);
+
+                    return;
+
+                }
+
+
+                // Display field-specific errors returned by the backend
+                let hasFieldErrors = false;
+
+                if (err.fieldErrors) {
+
+                    Object.entries(err.fieldErrors).forEach(([field, message]) => {
+
+                        const displayed = showBookingFieldError(field, message);
+
+                        if (displayed) {
+                            hasFieldErrors = true;
+                        }
+
+                    });
+
+                }
+
+
+                // Display a general error if no field-specific error was available
+                if (!hasFieldErrors) {
+
+                    showBookingError(
+                        problemMessage(
+                            err,
+                            `Could not create the reservation${err.status ? ` (HTTP ${err.status})` : ''}. Please try again.`
+                        )
+                    );
+
+                } else if (err.problem?.detail) {
+
+                    showBookingError(err.problem.detail);
+
+                }
+
+            } finally {
+
+                submitBtn.disabled = false;
+
+            }
+
+        }
+
+
+
+        // =====================================================
+        // A.6: CLEAR FIELD ERRORS WHEN USER EDITS INPUTS
+        // =====================================================
+
+        document.getElementById('booking-start').addEventListener('input', () => {
+
+            showBookingFieldError('startTime', '');
+
+            document.getElementById('booking-start').classList.remove('invalid');
+
+            document.getElementById('booking-start').removeAttribute('aria-invalid');
+
+            document.getElementById('booking-start-error').classList.add('hidden');
+
+            document.getElementById('booking-error').classList.add('hidden');
+
         });
+
+
+        document.getElementById('booking-end').addEventListener('input', () => {
+
+            document.getElementById('booking-end').classList.remove('invalid');
+
+            document.getElementById('booking-end').removeAttribute('aria-invalid');
+
+            document.getElementById('booking-end-error').classList.add('hidden');
+
+            document.getElementById('booking-end-error').textContent = '';
+
+            document.getElementById('booking-error').classList.add('hidden');
+
+        });
+
+
+
+        // =====================================================
+        // BOOK ROOM BUTTON EVENT
+        // =====================================================
+
+        document.addEventListener('click', (event) => {
+
+            const button = event.target.closest(
+                'button[data-action="book"]'
+            );
+
+            if (button) {
+                openBooking(button.dataset.id);
+            }
+
+        });
+
+
+
+        // =====================================================
+        // INITIALIZE APPLICATION
+        // =====================================================
+
+        document.addEventListener('DOMContentLoaded', async () => {
+
+            try {
+
+                await initializeAuth0();
+
+            } catch (error) {
+
+                console.error(
+                    'Failed to initialize Auth0:',
+                    error
+                );
+
+            }
+
+        });
+
     </script>
+
 </body>
 </html>

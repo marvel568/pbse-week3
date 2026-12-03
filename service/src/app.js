@@ -37,14 +37,14 @@ function createApp(db) {
     });
   });
 
+  app.use(express.static(path.join(__dirname, '../public'))); // Serve public files
+
   app.use(authenticate);  // Identify the requester before processing API routes
 
   // Register the API routes
   app.use("/v1/rooms", createRoomRouter(db));
   app.use("/v1/reservations", createReservationRouter(db));
 
-  // Serve public files
-  app.use(express.static(path.join(__dirname, '../public')));
 
   app.use((err, req, res, next) => {
     if (res.headersSent) {

@@ -6,7 +6,7 @@ const {
   structuralErrors,
   semanticErrors
 } = require("../schemas/reservations");
-const { findRoom } = require("../store/rooms");
+const { findRoomForUpdate } = require("../store/rooms");
 const { findStudentByAuth0Subject } = require("../store/student");
 const {
   findReservationConflict,
@@ -26,6 +26,7 @@ const {
   mayReadReservation,
   isAdmin
 } = require("../auth/ownership");  // For Ownership Check
+const { sendConditionalJson } = require("../etag");
 
 function createReservationRouter(db) {
   const router = express.Router();
@@ -85,12 +86,15 @@ function createReservationRouter(db) {
       });
 
       // Convert database rows into the documented Reservation representation
-      return res.status(200).json({
+      const body = {
         items: result.items.map(toReservation),
         ...(result.nextCursor
           ? { nextCursor: result.nextCursor }
           : {})
-      });
+      };
+
+      // Return 304 if the client's cached representation is still current
+      return sendConditionalJson(req, res, body);
 
     } catch (err) {
       return next(err);
@@ -256,7 +260,7 @@ function createReservationRouter(db) {
           .json(JSON.parse(saved.responseBody));
       }
 
-      const room = await findRoom(connection, req.body.roomId);
+      const room = await findRoomForUpdate(connection, req.body.roomId);
 
       if (!room) {
         await connection.rollback();
@@ -267,7 +271,12 @@ function createReservationRouter(db) {
           title: "One or more fields are invalid",
           detail: "roomId does not refer to an existing room.",
           instance: req.originalUrl,
-          invalidFields: ["roomId"]
+          invalidFields: [
+              {
+                  name: "roomId",
+                  reason: "The selected room does not exist."
+              }
+          ]
         });
       }
 

@@ -6,10 +6,11 @@ const {
   decodeCursor,
   encodeCursor
 } = require("../schemas/rooms");
-const { listRooms, findRoom, updateRoomStatus } = require("../store/rooms");
+const { listRooms, findRoom, findRoomForUpdate, updateRoomStatus } = require("../store/rooms");
 const { toRoom } = require("../representations/rooms");
 const { sendProblem } = require("../problem");
-const { requireScope } = require("../auth/require-scope");  // For permissions check
+const { requireScope } = require("../auth/require-scope");
+const { createETag, matchesIfMatch, sendConditionalJson } = require("../etag");
 
 function createRoomRouter(db) {
   const router = express.Router();
@@ -17,7 +18,7 @@ function createRoomRouter(db) {
   router.get("/", requireScope("rooms:read"), async (req, res, next) => {
     const errors = validateRoomQuery(req.query);
     if (errors.length) {
-            return sendProblem(res, {
+      return sendProblem(res, {
         status: 400,
         type: "https://api.example.com/problems/malformed-request",
         title: "The request could not be parsed",
@@ -37,10 +38,12 @@ function createRoomRouter(db) {
       const hasNextPage = rows.length > limit;
       const items = rows.slice(0, limit).map(toRoom);
 
-      res.status(200).json({
+      const body = {
         items,
         ...(hasNextPage ? { nextCursor: encodeCursor(offset + limit) } : {})
-      });
+      };
+
+      return sendConditionalJson(req, res, body);
     } catch (err) {
       next(err);
     }
@@ -54,6 +57,19 @@ function createRoomRouter(db) {
         type: "https://api.example.com/problems/malformed-request",
         title: "The request could not be parsed",
         detail: "roomId must match the room identifier format.",
+        instance: req.originalUrl
+      });
+    }
+
+    // Require an ETag so concurrent updates can be detected.
+    const ifMatch = req.get("If-Match");
+
+    if (!ifMatch) {
+      return sendProblem(res, {
+        status: 428,
+        type: "https://api.example.com/problems/precondition-required",
+        title: "Precondition required",
+        detail: "An If-Match header is required. Refresh the room before updating it.",
         instance: req.originalUrl
       });
     }
@@ -79,9 +95,10 @@ function createRoomRouter(db) {
       await connection.beginTransaction();
       transactionStarted = true;
 
-      const room = await updateRoomStatus(connection, req.params.roomId, req.body.status);
+      // Lock the room before checking its current ETag.
+      const currentRoom = await findRoomForUpdate(connection, req.params.roomId);
 
-      if (!room) {
+      if (!currentRoom) {
         await connection.rollback();
         transactionStarted = false;
         return sendProblem(res, {
@@ -93,10 +110,32 @@ function createRoomRouter(db) {
         });
       }
 
+      // Compare the ETag against the current room representation.
+      const currentETag = createETag(toRoom(currentRoom));
+
+      if (!matchesIfMatch(ifMatch, currentETag)) {
+        await connection.rollback();
+        transactionStarted = false;
+        return sendProblem(res, {
+          status: 412,
+          type: "https://api.example.com/problems/precondition-failed",
+          title: "Room has been modified",
+          detail: "This room has changed since you last loaded it. Refresh the room and review its latest status before trying again.",
+          instance: req.originalUrl
+        });
+      }
+
+      const room = await updateRoomStatus(connection, req.params.roomId, req.body.status);
+
       // Make the room status and all resulting cancellations visible at the same time.
       await connection.commit();
       transactionStarted = false;
-      return res.status(200).json(toRoom(room));
+
+      const updatedRoom = toRoom(room);
+      res.set("ETag", createETag(updatedRoom));
+      res.set("Cache-Control", "private, no-cache");
+
+      return res.status(200).json(updatedRoom);
     } catch (err) {
       // Undo both database changes when either operation fails.
       if (transactionStarted) await connection.rollback();
@@ -107,7 +146,7 @@ function createRoomRouter(db) {
     }
   });
 
-   router.get("/:roomId", requireScope("rooms:read"), async (req, res, next) => {
+  router.get("/:roomId", requireScope("rooms:read"), async (req, res, next) => {
     if (!validateRoomId(req.params.roomId)) {
       return sendProblem(res, {
         status: 400,
@@ -131,7 +170,7 @@ function createRoomRouter(db) {
         });
       }
 
-      res.status(200).json(toRoom(room));
+      return sendConditionalJson(req, res, toRoom(room));
     } catch (err) {
       next(err);
     }

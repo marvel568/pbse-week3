@@ -15,7 +15,7 @@ async function listRooms(db, { status, limit = 20, offset = 0 }) {
     values.push(status);
   }
 
-  sql += " ORDER BY room_number LIMIT ? OFFSET ?";
+  sql += " ORDER BY room_number, id LIMIT ? OFFSET ?";
   values.push(Number(limit) + 1, Number(offset));
 
   const [rows] = await db.execute(sql, values);
@@ -77,4 +77,9 @@ async function findRoomForUpdate(db, roomId) {
   return rows[0] || null;
 }
 
-module.exports = { listRooms, findRoom, updateRoomStatus };
+module.exports = {
+  listRooms,
+  findRoom,
+  findRoomForUpdate,
+  updateRoomStatus
+};

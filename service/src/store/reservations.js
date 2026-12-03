@@ -174,39 +174,6 @@ async function listReservations(
   };
 }
 
-// Remove later
-// async function listReservations(db, { isAdmin, studentId }) {
-//   // Base query: select reservations with field aliases matching the API representation
-//   let query = `
-//     SELECT id, room_id AS roomId, student_id AS studentId, status,
-//             start_time AS startTime, end_time AS endTime, created_at AS createdAt
-//       FROM reservations
-//     `;
-
-//   let params = [];  // Store SQL parameters separately to safely pass user-provided values
-
-//   // Administrators can retrieve all reservations
-//   // Students are restricted to reservations associated with their own student ID
-//   if (!isAdmin) {
-//     // Prevent an unregistered student or missing student ID from retrieving all records
-//     if (!studentId) {
-//       throw new Error("A student ID is required to list reservations.");
-//     }
-
-//     // Apply ownership filtering directly in SQL
-//     query += ` WHERE student_id = ?`;
-//     params.push(studentId);
-//   }
-
-//   // Keep the reservation ordering consistent for both students and administrators
-//   query += ` ORDER BY created_at ASC, id ASC`;
-
-//   // Execute the query with its parameters and return only the permitted records
-//   const [rows] = await db.execute(query, params);
-
-//   return rows;
-// }
-
 module.exports = {
   findReservationConflict,
   createReservation,

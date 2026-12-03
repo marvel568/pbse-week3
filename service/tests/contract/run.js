@@ -315,13 +315,31 @@ async function testCreateReadAndIdempotency() {
 }
 
 async function testUpdateRoomStatusDeletesReservations() {
+  // Get the latest ETag before each room status update.
+  async function updateRoomStatus(status) {
+    const room = await request("/rooms/room_B77", {
+      authToken: adminToken
+    });
+
+    assert.equal(room.response.status, 200);
+
+    const etag = room.response.headers.get("ETag");
+
+    assert.ok(etag, "Room GET response must include an ETag");
+
+    return request("/rooms/room_B77/status", {
+      authToken: adminToken,
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "If-Match": etag
+      },
+      body: JSON.stringify({ status })
+    });
+  }
+
   // Restore the reusable test room before creating a reservation for this test.
-  const restore = await request("/rooms/room_B77/status", {
-    authToken: adminToken,
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ status: "available" })
-  });
+  const restore = await updateRoomStatus("available");
   assert.equal(restore.response.status, 200);
 
   // Create a separate reservation so this test can verify that the status update deletes it.
@@ -335,12 +353,7 @@ async function testUpdateRoomStatusDeletesReservations() {
   assert.equal(created.response.status, 201);
 
   // Mark the reusable room unavailable through the status sub-resource.
-  const update = await request("/rooms/room_B77/status", {
-    authToken: adminToken,
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ status: "maintenance" })
-  });
+  const update = await updateRoomStatus("maintenance");
 
   assert.equal(update.response.status, 200);
   assert.equal(update.body.room_status, "maintenance");
@@ -350,12 +363,7 @@ async function testUpdateRoomStatusDeletesReservations() {
   assertProblem(reservation, 404);
 
   // Return the reusable room to its seed status for subsequent local runs.
-  const cleanup = await request("/rooms/room_B77/status", {
-    authToken: adminToken,
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ status: "available" })
-  });
+  const cleanup = await updateRoomStatus("available");
   assert.equal(cleanup.response.status, 200);
 
   console.log("PUT /v1/rooms/{roomId}/status deletes reservations");

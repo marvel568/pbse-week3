@@ -6,10 +6,16 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "scheme": "com.kantin.mobile",
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "com.kantin.mobile",
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "com.kantin.mobile",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -23,7 +29,19 @@
     },
     "plugins": [
       "expo-sqlite",
-      "expo-status-bar"
-    ]
+      "expo-status-bar",
+      [
+        "react-native-auth0",
+        {
+          "domain": "roomreservation-pbse.au.auth0.com",
+          "customScheme": "com.kantin.mobile"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "6c90f7fc-2364-489e-87c7-1ab38a94d832"
+      }
+    }
   }
 }

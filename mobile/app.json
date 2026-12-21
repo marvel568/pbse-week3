@@ -28,20 +28,28 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-sqlite",
-      "expo-status-bar",
-      [
-        "react-native-auth0",
-        {
-          "domain": "roomreservation-pbse.au.auth0.com",
-          "customScheme": "com.kantin.mobile"
-        }
-      ]
-    ],
-    "extra": {
-      "eas": {
-        "projectId": "6c90f7fc-2364-489e-87c7-1ab38a94d832"
+  "expo-sqlite",
+  "expo-status-bar",
+  [
+    "react-native-auth0",
+    {
+      "domain": "roomreservation-pbse.au.auth0.com",
+      "customScheme": "com.kantin.mobile"
+    }
+  ],
+  [
+    "expo-build-properties",
+    {
+      "android": {
+        "minSdkVersion": 26
       }
     }
+  ]
+],
+"extra": {
+  "eas": {
+    "projectId": "6c90f7fc-2364-489e-87c7-1ab38a94d832"
   }
+}
+}
 }
